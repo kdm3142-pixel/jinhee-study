@@ -1,0 +1,1467 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>언어재활사 1급 기출·과목별 마스터 (Z-Fold / Z-Flip)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        :root {
+            --bg-desk: #f1f5f9;
+            --paper-white: #ffffff;
+        }
+
+        body {
+            font-family: 'Noto Sans KR', 'Inter', sans-serif;
+            background-color: var(--bg-desk);
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Z-Fold 8 Unfolded Aspect Ratio (Approx 21.6:18 / 1.2:1) */
+        .zfold-device {
+            width: 100%;
+            max-width: 1100px;
+            aspect-ratio: 1.2 / 1;
+            min-height: 580px;
+            max-height: 82vh;
+            background: #1e293b;
+            border-radius: 26px;
+            padding: 9px;
+            box-shadow:
+                0 25px 50px -12px rgba(0, 0, 0, 0.22),
+                0 0 0 2px #334155,
+                inset 0 0 8px rgba(255, 255, 255, 0.1);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Z-Flip & Narrow Portrait Compatibility */
+        @media (max-width: 720px) {
+            .zfold-device {
+                aspect-ratio: auto;
+                height: 80vh;
+                min-height: 540px;
+                max-height: none;
+                border-radius: 22px;
+                padding: 6px;
+            }
+        }
+
+        /* Pure White Paper Book Viewport */
+        .book-viewport {
+            width: 100%;
+            height: 100%;
+            background-color: var(--paper-white);
+            border-radius: 19px;
+            position: relative;
+            overflow: hidden;
+            perspective: 2400px;
+            display: flex;
+            box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.03);
+        }
+
+        /* Center Hinge Crease */
+        .center-hinge {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 50%;
+            width: 34px;
+            transform: translateX(-50%);
+            background: linear-gradient(
+                90deg,
+                rgba(0,0,0,0) 0%,
+                rgba(0,0,0,0.025) 35%,
+                rgba(0,0,0,0.065) 50%,
+                rgba(0,0,0,0.025) 65%,
+                rgba(0,0,0,0) 100%
+            );
+            pointer-events: none;
+            z-index: 30;
+        }
+        .center-hinge::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 50%;
+            width: 1px;
+            background: rgba(148, 163, 184, 0.25);
+        }
+
+        /* Spread Container */
+        .spread-container {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            position: relative;
+            background: #ffffff;
+        }
+
+        .page-half {
+            width: 50%;
+            height: 100%;
+            background: #ffffff;
+            box-sizing: border-box;
+            position: relative;
+            overflow-y: auto;
+            scrollbar-width: thin;
+            scrollbar-color: #cbd5e1 transparent;
+        }
+        .page-half::-webkit-scrollbar {
+            width: 4px;
+        }
+        .page-half::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+
+        /* Z-Flip Portrait Split Mode */
+        @media (max-width: 720px) {
+            .spread-container {
+                flex-direction: column;
+            }
+            .page-half {
+                width: 100%;
+                height: 50%;
+            }
+            .page-half:first-child {
+                border-bottom: 1px solid #e2e8f0;
+            }
+            .center-hinge {
+                top: 50%;
+                left: 0;
+                right: 0;
+                bottom: auto;
+                width: 100%;
+                height: 22px;
+                transform: translateY(-50%);
+                background: linear-gradient(
+                    180deg,
+                    rgba(0,0,0,0) 0%,
+                    rgba(0,0,0,0.03) 40%,
+                    rgba(0,0,0,0.07) 50%,
+                    rgba(0,0,0,0.03) 60%,
+                    rgba(0,0,0,0) 100%
+                );
+            }
+            .center-hinge::after {
+                top: 50%;
+                left: 0;
+                right: 0;
+                bottom: auto;
+                width: 100%;
+                height: 1px;
+            }
+        }
+
+        /* 3D Flipping Leaf Overlay */
+        .flip-leaf {
+            position: absolute;
+            top: 0;
+            width: 50%;
+            height: 100%;
+            transform-style: preserve-3d;
+            z-index: 40;
+            pointer-events: none;
+            will-change: transform;
+        }
+        .flip-leaf.flip-next {
+            left: 50%;
+            transform-origin: left center;
+        }
+        .flip-leaf.flip-prev {
+            left: 0;
+            transform-origin: right center;
+        }
+
+        .leaf-face {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            background: #ffffff;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            overflow: hidden;
+            box-sizing: border-box;
+        }
+        .leaf-face::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+        }
+        .leaf-front::after {
+            background: linear-gradient(90deg, rgba(0,0,0,0.05) 0%, rgba(0,0,0,0) 18%, rgba(0,0,0,0.03) 100%);
+        }
+        .leaf-back {
+            transform: rotateY(180deg);
+        }
+        .leaf-back::after {
+            background: linear-gradient(270deg, rgba(0,0,0,0.05) 0%, rgba(0,0,0,0) 18%, rgba(0,0,0,0.03) 100%);
+        }
+
+        /* Custom Understood / Memorized Checkbox */
+        .understood-checkbox {
+            appearance: none;
+            width: 24px;
+            height: 24px;
+            border: 2px solid #cbd5e1;
+            border-radius: 7px;
+            background: #ffffff;
+            cursor: pointer;
+            position: relative;
+            transition: all 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+            flex-shrink: 0;
+        }
+        .understood-checkbox:hover {
+            border-color: #10b981;
+            transform: scale(1.06);
+        }
+        .understood-checkbox:checked {
+            background-color: #10b981;
+            border-color: #10b981;
+            box-shadow: 0 3px 10px rgba(16, 185, 129, 0.3);
+        }
+        .understood-checkbox:checked::after {
+            content: '\f00c';
+            font-family: 'Font Awesome 6 Free';
+            font-weight: 900;
+            color: white;
+            font-size: 12px;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        /* Clickable Medical / Clinical Term Highlight */
+        .med-term {
+            color: #0369a1;
+            font-weight: 700;
+            background-color: #f0f9ff;
+            border-bottom: 1.5px dashed #0284c7;
+            padding: 0 3px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .med-term:hover, .med-term:active {
+            background-color: #bae6fd;
+            color: #0c4a6e;
+        }
+
+        /* Blind Explanation Veil */
+        .blind-hidden .blind-content {
+            filter: blur(7px);
+            opacity: 0.2;
+            user-select: none;
+            pointer-events: none;
+        }
+        .blind-revealed .blind-content {
+            filter: blur(0);
+            opacity: 1;
+            transition: all 0.3s ease;
+        }
+
+        #toast-msg {
+            transition: transform 0.28s ease, opacity 0.28s ease;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-2 sm:p-3 text-slate-800">
+
+    <!-- Top Control Bar -->
+    <div class="w-full max-w-[1100px] flex flex-wrap items-center justify-between gap-2 mb-2 px-1">
+        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+            <span class="bg-indigo-900 text-white text-[11px] font-bold px-2.5 py-1 rounded-md tracking-wide">1급 언어재활사</span>
+
+            <!-- Mode Switcher: 5개년 회기별 (20문항) vs 과목별 (25문항) -->
+            <div class="inline-flex rounded-lg bg-slate-200/80 p-0.5 text-xs font-bold">
+                <button id="mode-round-btn" onclick="switchStudyMode('ROUND')" class="px-2.5 py-1 rounded-md bg-white text-indigo-900 shadow-2xs transition cursor-pointer">
+                    회기별 (20문항)
+                </button>
+                <button id="mode-subject-btn" onclick="switchStudyMode('SUBJECT')" class="px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900 transition cursor-pointer">
+                    과목별 (25문항)
+                </button>
+            </div>
+
+            <!-- Dynamic Selector (Rounds 1~5 OR Subjects 1~6) -->
+            <select id="deck-select" onchange="changeDeck(this.value)" class="bg-white border border-slate-300 text-slate-800 text-xs sm:text-sm font-bold px-2.5 py-1 rounded-lg shadow-2xs cursor-pointer focus:outline-none focus:border-indigo-500">
+            </select>
+        </div>
+
+        <div class="flex items-center gap-1.5 sm:gap-2">
+            <!-- Reshuffle Order & Choices -->
+            <button onclick="reshuffleCurrentDeck()" class="bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 px-2.5 py-1 rounded-full text-xs font-semibold shadow-2xs transition flex items-center gap-1 cursor-pointer" title="문제 순서와 5지선다 보기를 무작위로 섞습니다">
+                <i class="fa-solid fa-shuffle text-indigo-600"></i>
+                <span class="hidden sm:inline">랜덤 섞기</span>
+            </button>
+
+            <!-- Understood Filter -->
+            <button id="filter-btn" onclick="toggleUnmasteredFilter()" class="bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 px-2.5 py-1 rounded-full text-xs font-semibold shadow-2xs transition flex items-center gap-1 cursor-pointer">
+                <i class="fa-solid fa-check-double text-emerald-500"></i>
+                <span id="filter-label">전체</span>
+                <span class="text-slate-400">(<span id="mastered-count" class="text-emerald-600 font-bold">0</span>/150)</span>
+            </button>
+
+            <!-- Question Navigator Modal -->
+            <button onclick="openIndexModal()" class="bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 px-2.5 py-1 rounded-full text-xs font-bold shadow-2xs transition flex items-center gap-1 cursor-pointer">
+                <i class="fa-solid fa-table-cells text-slate-500"></i>
+                <span id="page-indicator">1 / 20</span>
+            </button>
+
+            <!-- Score & Report Button -->
+            <button onclick="openScoreModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1 rounded-full text-xs font-bold shadow-2xs transition flex items-center gap-1.5 cursor-pointer">
+                <i class="fa-solid fa-award"></i>
+                <span>채점·점수</span>
+            </button>
+
+            <!-- Sound Toggle -->
+            <button onclick="toggleMute()" class="bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 w-7 h-7 rounded-full text-xs flex items-center justify-center shadow-2xs transition cursor-pointer" title="효과음 켜기/끄기">
+                <i id="sound-icon" class="fa-solid fa-volume-high text-slate-700"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- Galaxy Z Fold 8 / Z Flip Hardware Viewport -->
+    <div class="zfold-device" id="zfold-frame">
+        <div class="hidden md:block absolute top-3.5 right-[24%] w-2.5 h-2.5 rounded-full bg-slate-900/80 z-50 pointer-events-none"></div>
+
+        <div class="book-viewport" id="book-viewport">
+            <div class="center-hinge"></div>
+
+            <div class="spread-container" id="current-spread">
+                <!-- Left Page (or Top on Z-Flip): Question & Choices -->
+                <div class="page-half p-4 sm:p-6 md:p-8 flex flex-col justify-between" id="left-page"></div>
+
+                <!-- Right Page (or Bottom on Z-Flip): Blind Explanation & Medical Glossary -->
+                <div class="page-half p-4 sm:p-6 md:p-8 flex flex-col justify-between" id="right-page"></div>
+            </div>
+
+            <!-- 3D Flip Animation Layer -->
+            <div id="flip-layer" class="absolute inset-0 pointer-events-none z-40"></div>
+        </div>
+    </div>
+
+    <!-- Bottom Navigation -->
+    <div class="w-full max-w-[1100px] flex items-center justify-between mt-2.5 px-2">
+        <button onclick="triggerFlip('prev')" id="prev-btn" class="flex items-center gap-1.5 bg-white hover:bg-slate-50 active:scale-95 text-slate-700 border border-slate-200 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold shadow-2xs transition cursor-pointer disabled:opacity-40">
+            <i class="fa-solid fa-chevron-left"></i>
+            <span>이전 문제</span>
+        </button>
+
+        <div class="text-[11px] sm:text-xs text-slate-500 flex items-center gap-1.5 text-center">
+            <i class="fa-solid fa-hand-pointer text-indigo-500"></i>
+            <span>좌우 스와이프 · 점선 <span class="text-sky-700 font-bold underline decoration-dashed">의학용어</span> 터치 시 뜻풀이</span>
+        </div>
+
+        <button onclick="triggerFlip('next')" id="next-btn" class="flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 active:scale-95 text-white px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold shadow-sm transition cursor-pointer disabled:opacity-40">
+            <span>다음 문제</span>
+            <i class="fa-solid fa-chevron-right"></i>
+        </button>
+    </div>
+
+    <!-- Medical Term Popup Modal -->
+    <div id="term-modal" onclick="closeTermModal(event)" class="fixed inset-0 bg-slate-900/40 backdrop-blur-2xs z-50 hidden items-center justify-center p-4">
+        <div onclick="event.stopPropagation()" class="bg-white rounded-2xl w-full max-w-md p-5 shadow-2xl border border-sky-100 transform transition-all">
+            <div class="flex items-start justify-between gap-2 pb-3 border-b border-slate-100">
+                <div>
+                    <span class="text-[10px] font-extrabold uppercase tracking-wider text-sky-600 bg-sky-50 px-2 py-0.5 rounded">의학 · 임상 용어 사전</span>
+                    <h3 id="modal-term-title" class="text-lg font-extrabold text-slate-900 mt-1">용어명</h3>
+                </div>
+                <button onclick="closeTermModal()" class="w-7 h-7 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-500 cursor-pointer">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <p id="modal-term-desc" class="text-sm text-slate-700 leading-relaxed mt-3"></p>
+            <div class="mt-4 text-right">
+                <button onclick="closeTermModal()" class="bg-slate-900 text-white text-xs font-semibold px-4 py-2 rounded-xl cursor-pointer">확인</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Question Index Modal -->
+    <div id="index-modal" onclick="closeIndexModal(event)" class="fixed inset-0 bg-slate-900/50 backdrop-blur-2xs z-50 hidden items-center justify-center p-4">
+        <div onclick="event.stopPropagation()" class="bg-white rounded-2xl w-full max-w-2xl max-h-[82vh] flex flex-col shadow-2xl overflow-hidden border border-slate-100">
+            <div class="p-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+                <div>
+                    <h2 class="font-bold text-slate-800 text-base">문항 빠른 이동 & 풀이 현황</h2>
+                    <p class="text-xs text-slate-500">초록색: 정답 / 빨간색: 오답 / 체크: 이해·암기 완료</p>
+                </div>
+                <button onclick="closeIndexModal()" class="w-8 h-8 rounded-full hover:bg-slate-200 flex items-center justify-center text-slate-600 cursor-pointer">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div id="index-grid" class="p-4 overflow-y-auto grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+        </div>
+    </div>
+
+    <!-- Final Score & Subject Breakdown Modal -->
+    <div id="score-modal" onclick="closeScoreModal(event)" class="fixed inset-0 bg-slate-900/50 backdrop-blur-2xs z-50 hidden items-center justify-center p-4">
+        <div onclick="event.stopPropagation()" class="bg-white rounded-2xl w-full max-w-xl max-h-[85vh] flex flex-col shadow-2xl overflow-hidden border border-slate-100">
+            <div class="p-5 border-b border-slate-100 flex items-center justify-between bg-indigo-950 text-white">
+                <div>
+                    <span class="text-[11px] font-semibold text-indigo-300 uppercase tracking-wider">1급 언어재활사 국가시험 모의 채점</span>
+                    <h2 class="font-extrabold text-lg mt-0.5" id="score-modal-title">성적 분석 리포트</h2>
+                </div>
+                <button onclick="closeScoreModal()" class="w-8 h-8 rounded-full hover:bg-white/10 flex items-center justify-center text-white cursor-pointer">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div id="score-modal-body" class="p-5 overflow-y-auto space-y-4"></div>
+            <div class="p-4 border-t border-slate-100 bg-slate-50 flex items-center justify-between">
+                <button onclick="resetCurrentAnswers()" class="text-xs font-semibold text-rose-600 hover:underline cursor-pointer">
+                    <i class="fa-solid fa-rotate-left mr-1"></i>현재 세트 풀이 초기화
+                </button>
+                <button onclick="closeScoreModal()" class="bg-slate-900 text-white text-xs font-bold px-5 py-2 rounded-xl cursor-pointer">닫기</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast-msg" class="fixed bottom-16 left-1/2 -translate-x-1/2 bg-slate-800 text-white text-xs font-medium px-4 py-2 rounded-full shadow-lg opacity-0 pointer-events-none z-50">
+        알림
+    </div>
+
+    <script>
+        /**
+         * ============================================================================
+         * 1. WEB AUDIO SYNTHESIZER (Paper Flip, Correct/Wrong, Term Reveal, Check)
+         * ============================================================================
+         */
+        class SoundEngine {
+            constructor() {
+                this.ctx = null;
+                this.muted = false;
+            }
+            init() {
+                if (!this.ctx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    this.ctx = new AudioContext();
+                }
+                if (this.ctx.state === 'suspended') this.ctx.resume();
+            }
+            playPageFlip() {
+                if (this.muted) return;
+                try {
+                    this.init();
+                    const now = this.ctx.currentTime;
+                    const duration = 0.35;
+                    const bufferSize = this.ctx.sampleRate * duration;
+                    const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                    const data = buffer.getChannelData(0);
+                    let lastOut = 0.0;
+                    for (let i = 0; i < bufferSize; i++) {
+                        const white = Math.random() * 2 - 1;
+                        data[i] = (lastOut + (0.18 * white)) / 1.18;
+                        lastOut = data[i];
+                        data[i] *= 2.4;
+                    }
+                    const noise = this.ctx.createBufferSource();
+                    noise.buffer = buffer;
+
+                    const filter = this.ctx.createBiquadFilter();
+                    filter.type = 'bandpass';
+                    filter.Q.value = 1.4;
+                    filter.frequency.setValueAtTime(620, now);
+                    filter.frequency.exponentialRampToValueAtTime(2350, now + duration * 0.45);
+                    filter.frequency.exponentialRampToValueAtTime(880, now + duration);
+
+                    const gain = this.ctx.createGain();
+                    gain.gain.setValueAtTime(0.01, now);
+                    gain.gain.linearRampToValueAtTime(0.26, now + duration * 0.35);
+                    gain.gain.exponentialRampToValueAtTime(0.07, now + duration * 0.75);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+                    noise.connect(filter);
+                    filter.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    noise.start(now);
+                    noise.stop(now + duration);
+                } catch (e) {}
+            }
+            playAnswerResult(isCorrect) {
+                if (this.muted) return;
+                try {
+                    this.init();
+                    const now = this.ctx.currentTime;
+                    if (isCorrect) {
+                        [1046.5, 1318.51, 1567.98].forEach((freq, i) => {
+                            const osc = this.ctx.createOscillator();
+                            const gain = this.ctx.createGain();
+                            osc.type = 'sine';
+                            osc.frequency.setValueAtTime(freq, now + i * 0.055);
+                            gain.gain.setValueAtTime(0.001, now + i * 0.055);
+                            gain.gain.linearRampToValueAtTime(0.15, now + i * 0.055 + 0.015);
+                            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.055 + 0.24);
+                            osc.connect(gain);
+                            gain.connect(this.ctx.destination);
+                            osc.start(now + i * 0.055);
+                            osc.stop(now + i * 0.055 + 0.25);
+                        });
+                    } else {
+                        [220, 185].forEach((freq, i) => {
+                            const osc = this.ctx.createOscillator();
+                            const gain = this.ctx.createGain();
+                            osc.type = 'triangle';
+                            osc.frequency.setValueAtTime(freq, now + i * 0.09);
+                            gain.gain.setValueAtTime(0.14, now + i * 0.09);
+                            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.09 + 0.16);
+                            osc.connect(gain);
+                            gain.connect(this.ctx.destination);
+                            osc.start(now + i * 0.09);
+                            osc.stop(now + i * 0.09 + 0.17);
+                        });
+                    }
+                } catch (e) {}
+            }
+            playCheckSound(isChecked) {
+                if (this.muted) return;
+                try {
+                    this.init();
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(isChecked ? 880 : 520, now);
+                    osc.frequency.exponentialRampToValueAtTime(isChecked ? 1318.5 : 360, now + 0.14);
+                    gain.gain.setValueAtTime(0.14, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.19);
+                } catch (e) {}
+            }
+            playRevealSound() {
+                if (this.muted) return;
+                try {
+                    this.init();
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(784, now);
+                    osc.frequency.exponentialRampToValueAtTime(1174.66, now + 0.12);
+                    gain.gain.setValueAtTime(0.13, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.21);
+                } catch (e) {}
+            }
+        }
+        const sound = new SoundEngine();
+
+        /**
+         * ============================================================================
+         * 2. 150 UNIQUE LEVEL-1 SLP QUESTIONS (25 per subject × 6 subjects, 5 rounds)
+         * ============================================================================
+         */
+        const QUESTION_BANK = [{"id": 1, "round": 1, "period": "1교시", "subject": "신경언어장애", "subjNum": 1, "question": "좌측 중대뇌동맥(MCA) 상분지 경색 환자에게 K-WAB을 실시한 결과, 자발화는 비유창하고 전보문 양상을 보였으나 청각적 이해력과 따라말하기가 양호하였다. 가장 적절한 진단과 병소는?", "choices": ["초피질 운동 실어증(TCM) - 보조운동영역(SMA) 및 전두엽 피질하 백질", "브로카 실어증 - 하전두회 삼각부 및 판개부", "전도 실어증 - 궁상속(Arcuate fasciculus)", "초피질 감각 실어증(TCS) - 두정-측두엽 경계 영역", "연결피질 혼합 실어증(MTCA) - ACA-MCA 경계영역"], "answerText": "초피질 운동 실어증(TCM) - 보조운동영역(SMA) 및 전두엽 피질하 백질", "explanation": "비유창한 자발화와 양호한 이해력을 보이면서 '따라말하기(repetition)'가 보존되어 있다면 브로카 영역과 베르니케 영역을 잇는 연결 경로가 온전한 초피질 운동 실어증(TCM)입니다.", "terms": [{"term": "MCA", "desc": "Middle Cerebral Artery(중대뇌동맥). 대뇌 외측면의 주요 언어 영역에 혈액을 공급합니다."}, {"term": "K-WAB", "desc": "한국판 웨스턴 실어증 검사. 스스로 말하기, 알아듣기, 따라말하기, 이름대기로 실어증 지수(AQ)를 산출합니다."}, {"term": "TCM", "desc": "초피질 운동 실어증. 발화 개시는 어렵지만 따라말하기가 보존됩니다."}, {"term": "SMA", "desc": "보조운동영역(Supplementary Motor Area). 자발적 발화 개시와 운동 계획에 관여합니다."}]}, {"id": 2, "round": 1, "period": "1교시", "subject": "신경언어장애", "subjNum": 2, "question": "궁상속(Arcuate fasciculus) 및 좌측 연상회(supramarginal gyrus) 손상 환자에게서 나타나는 전형적 언어 증상으로 가장 옳은 것은?", "choices": ["음소 착어(phonemic paraphasia)와 접근행동(conduit d'approche)이 두드러지며 따라말하기가 심하게 손상된다", "청각적 이해력이 심하게 저하되고 자발화가 완전히 비유창하다", "자발적 발화는 불가능하나 긴 문장의 따라말하기는 완벽히 수행한다", "의미 착어 위주의 유창한 자곤(jargon)을 보이며 자신의 오류를 전혀 인식하지 못한다", "단어 인출만 경미하게 저하될 뿐 따라말하기와 이해력은 모두 정상이다"], "answerText": "음소 착어(phonemic paraphasia)와 접근행동(conduit d'approche)이 두드러지며 따라말하기가 심하게 손상된다", "explanation": "전도 실어증(Conduction aphasia)은 베르니케 영역과 브로카 영역을 연결하는 궁상속 손상으로 청각적 이해력과 유창성은 비교적 양호하나 따라말하기가 현저히 저하되고 목표 음소에 다가가려는 접근행동(conduit d'approche)을 보입니다.", "terms": [{"term": "Arcuate fasciculus", "desc": "궁상속. 베르니케 영역과 브로카 영역을 연결하는 백질 신경섬유 다발입니다."}, {"term": "conduit d'approche", "desc": "접근행동. 자신의 음운 오류를 인식하고 목표 단어에 도달하기 위해 반복적으로 자가 수정을 시도하는 현상입니다."}]}, {"id": 3, "round": 1, "period": "1교시", "subject": "신경언어장애", "subjNum": 3, "question": "파킨슨병(Parkinson's disease) 환자에게서 나타나는 과소운동형 마비말장애(Hypokinetic dysarthria)의 말 산출 특징으로 가장 적절한 것은?", "choices": ["단음도(monopitch)·단강도(monoloudness), 기식성 음성, 짧은 발화 돌진(short rushes of speech)이 나타난다", "불수의적 무도병성 움직임으로 인해 발화 속도가 불규칙하게 느려지고 과도한 음도 변동이 나타난다", "양측 상운동신경원 손상으로 쥐어짜는 듯한 노력성 음성과 극도로 느린 발화 속도를 보인다", "소뇌 병변으로 인해 음절마다 동일한 강세를 주는 단조로운 스캐닝 발화(scanning speech)를 보인다", "하운동신경원 손상으로 구개반사가 소실되고 심한 저비음과 근섬유다발수축이 관찰된다"], "answerText": "단음도(monopitch)·단강도(monoloudness), 기식성 음성, 짧은 발화 돌진(short rushes of speech)이 나타난다", "explanation": "흑질-선조체 도파민 결핍으로 인한 과소운동형 마비말장애는 운동 범위 감소(hypokinesia)와 경직(rigidity) 때문에 단음도, 단강도, 약한 음량, 기식성 음질, 가속화된 발화 돌진이 특징입니다.", "terms": [{"term": "Hypokinetic dysarthria", "desc": "과소운동형 마비말장애. 기저핵 조절 회로(파킨슨병 등) 손상으로 운동 범위가 축소되어 나타납니다."}]}, {"id": 4, "round": 1, "period": "1교시", "subject": "신경언어장애", "subjNum": 4, "question": "연하곤란(dysphagia) 환자의 비디오투시연하검사(VFSS)에서 음식물 괴(bolus)가 성대(true vocal folds) 수준 아래의 기관(trachea)으로 유입되었으나 기침 반사가 전혀 나타나지 않았다. 이에 해당하는 소견은?", "choices": ["무증상 흡인(Silent aspiration)", "후두 침투(Laryngeal penetration)", "인두 잔여물(Pharyngeal residue)", "조기 인두 유출(Premature spillage)", "윤상인두 이완부전(Cricopharyngeal achalasia)"], "answerText": "무증상 흡인(Silent aspiration)", "explanation": "음식물이 성대 아래 기관으로 내려간 상태를 흡인(aspiration)이라 하며, 후두 감각 저하 등으로 기침이나 목청 가다듬기 반응이 동반되지 않는 경우를 무증상 흡인(silent aspiration)이라 합니다.", "terms": [{"term": "VFSS", "desc": "Videofluoroscopic Swallowing Study(비디오투시연하검사). 조영제를 섞은 음식물을 삼키는 과정을 X선 투시로 실시간 관찰하는 표준 연하검사입니다."}, {"term": "Silent aspiration", "desc": "무증상 흡인. 기침 반사 없이 음식물이 성대 아래 기도로 흡인되는 상태로 흡인성 폐렴 위험이 매우 높습니다."}]}, {"id": 5, "round": 1, "period": "1교시", "subject": "신경언어장애", "subjNum": 5, "question": "뇌졸중 후 명칭 실어증(Anomic aphasia) 환자의 이름대기 중재를 위해 의미자질분석(Semantic Feature Analysis, SFA)을 적용할 때 치료 절차가 바르게 연결된 것은?", "choices": ["목표 그림을 중앙에 두고 범주·용도·속성·위치·연상 등의 의미적 단서를 환자가 스스로 산출하도록 유도한다", "목표 단어의 첫 음절과 음소 단서를 순차적으로 제시하여 조음 운동 계획을 촉진한다", "노래의 강세와 리듬 패턴에 맞추어 왼손으로 테이블을 두드리며 구문을 따라 말하게 한다", "어순이 뒤섞인 단어 카드를 배열하여 기능어와 시제 어미 산출을 집중 훈련한다", "거울을 보며 조음기관의 위치 탐색 행동을 억제하고 무의미 음절을 반복한다"], "answerText": "목표 그림을 중앙에 두고 범주·용도·속성·위치·연상 등의 의미적 단서를 환자가 스스로 산출하도록 유도한다", "explanation": "SFA(의미자질분석)는 목표 어휘 주변의 의미 연결망(semantic network)을 활성화하기 위해 범주, 기능/용도, 물리적 특성, 위치, 연상 단어를 체계적으로 산출하게 하는 이름대기 중재법입니다.", "terms": [{"term": "SFA", "desc": "Semantic Feature Analysis(의미자질분석). 어휘 인출 장애 환자의 의미 네트워크 활성화를 촉진하는 대표적 이름대기 치료법입니다."}]}, {"id": 6, "round": 2, "period": "1교시", "subject": "신경언어장애", "subjNum": 6, "question": "외상성 뇌손상(TBI) 환자가 Rancho Los Amigos 인지기능 척도(RLAS) 6단계(혼란-적절 반응)에 해당할 때 가장 적합한 언어재활 중재 전략은?", "choices": ["외부 기억 보조도구(일정표, 체크리스트) 활용 훈련 및 구조화된 환경에서의 목표 지향적 과제 수행", "무의식 상태 환자를 대상으로 한 다감각 각성 자극 제공", "극심한 초조와 공격성 완화를 위한 모든 인지적 요구 배제", "고차원적 추상 추론과 다중 작업(multitasking)을 비구조화된 소음 환경에서 훈련", "멜로디 억양 치료(MIT)를 통한 발화 유창성 증진에만 집중"], "answerText": "외부 기억 보조도구(일정표, 체크리스트) 활용 훈련 및 구조화된 환경에서의 목표 지향적 과제 수행", "explanation": "RLAS 6단계는 지시에 일관되게 반응하나 최근 기억력 및 주의력 결함으로 외부 단서가 필요한 단계이므로 보상적 기억 보조도구 훈련과 구조화된 과제 중재가 핵심입니다.", "terms": [{"term": "TBI", "desc": "Traumatic Brain Injury(외상성 뇌손상). 전두엽 및 측두엽 손상으로 인지-의사소통장애가 흔히 발생합니다."}, {"term": "RLAS", "desc": "Rancho Los Amigos Scale. 뇌손상 환자의 인지·행동 회복을 1~8단계로 구분한 척도입니다."}]}, {"id": 7, "round": 2, "period": "1교시", "subject": "신경언어장애", "subjNum": 7, "question": "소뇌(Cerebellum) 또는 소뇌 연결 경로의 양측성 손상으로 발생하는 실조형 마비말장애(Ataxic dysarthria)의 핵심 말 산출 특징은?", "choices": ["조음 붕괴(articulatory breakdown), 과도하고 균등한 강세(excess and equal stress), 불규칙한 음도·강도 변동", "지속적인 과비음과 비강 누출, 약한 압력자음 및 근위축", "쥐어짜는 듯한 노력성 발성과 극도로 단축된 최대발성시간", "빠르고 단조로운 음량 감소와 발화 말미의 속도 가속", "휴식 시 혀의 불수의적 뒤틀림과 간헐적 발성 정지"], "answerText": "조음 붕괴(articulatory breakdown), 과도하고 균등한 강세(excess and equal stress), 불규칙한 음도·강도 변동", "explanation": "소뇌 손상은 운동의 거리·힘·시간 조절(협응)을 방해하여 술 취한 사람처럼 불규칙한 조음 붕괴와 모든 음절에 똑같은 강세를 주는 스캐닝 발화(과도·균등 강세)를 초래합니다.", "terms": [{"term": "Ataxic dysarthria", "desc": "실조형 마비말장애. 소뇌 병변으로 말 운동의 협응과 시간 조절이 손상되어 불규칙한 조음과 운율 이상을 보입니다."}]}, {"id": 8, "round": 2, "period": "1교시", "subject": "신경언어장애", "subjNum": 8, "question": "베르니케 실어증(Wernicke's aphasia) 환자에게 보스톤 이름대기 검사(BNT)를 실시했을 때 가장 빈번하게 관찰되는 오류 유형은?", "choices": ["의미 착어(semantic paraphasia), 신조어(neologism), 관련 없는 우회적 설명(circumlocution)", "목표 단어의 첫 음소를 더듬으며 찾는 조음 위치 탐색 행동", "음소 단서 제시 시 즉각적으로 목표 단어를 인출하는 반응", "조사가 모두 생략된 1~2어절의 전보문식 반응", "목표 단어와 전혀 무관한 침묵 및 운동 개시 실패"], "answerText": "의미 착어(semantic paraphasia), 신조어(neologism), 관련 없는 우회적 설명(circumlocution)", "explanation": "좌측 상측두회 후방(베르니케 영역) 손상 시 청각적 이해력과 의미 체계 접속이 손상되어 유창하지만 의미가 통하지 않는 신조어, 의미 착어, 장황한 우회 표현이 두드러집니다.", "terms": [{"term": "BNT", "desc": "Boston Naming Test(보스톤 이름대기 검사). 60개(한국판 K-BNT)의 선화를 보고 대면 이름대기 능력을 평가하는 표준화 도구입니다."}, {"term": "neologism", "desc": "신조어. 기존 언어에 존재하지 않는 새로운 음절 조합을 만들어 산출하는 착어 현상입니다."}]}, {"id": 9, "round": 2, "period": "1교시", "subject": "신경언어장애", "subjNum": 9, "question": "일측성 상운동신경원 마비말장애(UUMN dysarthria)에서 가장 흔히 침범되는 뇌신경 지배 근육과 그에 따른 조음 특징으로 옳은 것은?", "choices": ["병소 반대측 하안면(CN VII) 및 혀(CN XII)의 약화로 인한 부정확한 자음 산출과 경미한 조음 왜곡", "병소 동측 연구개의 완전 마비로 인한 극심한 과비음과 연하 불가능", "양측 성대의 외전 마비로 인한 무성음화 및 흡기성 천명", "병소 동측 저작근(CN V)의 완전 위축으로 인한 개구 불능", "혀 전체의 광범위한 근섬유다발수축(fasciculations)과 심한 연하곤란"], "answerText": "병소 반대측 하안면(CN VII) 및 혀(CN XII)의 약화로 인한 부정확한 자음 산출과 경미한 조음 왜곡", "explanation": "일측성 상운동신경원(피질연수로) 병변은 양측 지배를 받는 후두·연구개보다 주로 반대측 피질 지배를 받는 하안면(안면신경 하부)과 혀(설하신경)에 경미~중등도 약화를 초래합니다.", "terms": [{"term": "UUMN dysarthria", "desc": "Unilateral Upper Motor Neuron dysarthria(일측성 상운동신경원 마비말장애). 한쪽 대뇌반구의 피질연수로 손상으로 반대측 하안면과 혀의 약화를 보입니다."}]}, {"id": 10, "round": 2, "period": "1교시", "subject": "신경언어장애", "subjNum": 10, "question": "알츠하이머형 치매(DAT) 초기와 중기 단계에서 언어 기능의 변화 양상을 가장 정확하게 설명한 것은?", "choices": ["초기에는 의미 기억 손상으로 인한 단어 인출 장애와 공허한 발화가 나타나며, 구문·음운 구조는 비교적 오래 유지된다", "초기부터 비유창한 전보문 발화가 나타나며 따라말하기가 완전히 소실된다", "초기에는 음운 해독 능력이 완전히 사라지나 추상적 어휘 정의 능력은 말기까지 보존된다", "말기까지 화용적 담화 유지 능력은 완벽히 보존되나 조음기관 마비가 가장 먼저 나타난다", "초기부터 시각적 대면 이름대기보다 자발적 발화 개시가 선택적으로 마비된다"], "answerText": "초기에는 의미 기억 손상으로 인한 단어 인출 장애와 공허한 발화가 나타나며, 구문·음운 구조는 비교적 오래 유지된다", "explanation": "알츠하이머병은 측두-두정엽 연합피질의 병리로 인해 초기부터 의미 기억(semantic memory)과 일화 기억이 저하되어 대명사 남용·단어 인출 곤란을 보이지만 음운·구문 형식은 중기 이후까지 보존됩니다.", "terms": [{"term": "DAT", "desc": "Dementia of the Alzheimer's Type(알츠하이머형 치매). 점진적인 기억력 및 인지·언어 기능 저하를 보이는 대표적 신경퇴행성 치매입니다."}]}, {"id": 11, "round": 3, "period": "1교시", "subject": "신경언어장애", "subjNum": 11, "question": "마비말장애(dysarthria)와 말실행증(AOS)의 감별 진단 특징으로 가장 옳은 것은?", "choices": ["말실행증은 근력 약화나 마비가 없음에도 조음 위치 탐색(groping)과 비일관적인 조음 오류가 나타난다", "마비말장애는 자동적 발화보다 의도적 문장 산출 시 유창성이 훨씬 좋다", "말실행증은 호흡·발성·공명·조음·운율의 모든 하위체계가 항상 동일하게 손상된다", "마비말장애는 운동 프로그래밍 단계의 손상으로 오류의 일관성이 매우 낮다", "말실행증은 음절 수가 길어질수록 조음 정확도가 향상되는 길이 효과를 보인다"], "answerText": "말실행증은 근력 약화나 마비가 없음에도 조음 위치 탐색(groping)과 비일관적인 조음 오류가 나타난다", "explanation": "말실행증은 근육의 마비·약화 없이 의도적 말 산출의 운동 프로그래밍 결함으로 조음 탐색 행동, 비일관적 오류, 단어 길이 효과가 나타납니다.", "terms": [{"term": "AOS", "desc": "Apraxia of Speech(말실행증). 근력 이상 없이 의도적인 말 산출의 공간적·시간적 운동 계획에 결함을 보이는 장애입니다."}]}, {"id": 12, "round": 3, "period": "1교시", "subject": "신경언어장애", "subjNum": 12, "question": "연수(Medulla)의 의핵(nucleus ambiguus) 및 설하신경핵 병변으로 발생하는 이완형 마비말장애(Flaccid dysarthria)의 핵심 임상 징후는?", "choices": ["근력 저하, 근긴장도 감소, 근위축, 근섬유다발수축(fasciculations), 지속적 과비음 및 기식성 음성", "근긴장도 항진(spasticity), 과다반사, 쥐어짜는 듯한 노력성 음성", "불수의적 진전(tremor)과 무도병성 사지 움직임에 동반된 단속적 발성", "운동 개시 지연과 짧은 발화 돌진, 가면 같은 무표정한 얼굴", "일관성 없는 조음 위치 탐색과 자동 발화에서의 완벽한 유창성"], "answerText": "근력 저하, 근긴장도 감소, 근위축, 근섬유다발수축(fasciculations), 지속적 과비음 및 기식성 음성", "explanation": "하운동신경원(뇌신경핵 및 말초 뇌신경) 손상으로 인한 이완형 마비말장애는 근육의 이완, 위축, 근섬유다발수축과 함께 성대 내전 부전(기식성) 및 연인두 부전(과비음)이 특징입니다.", "terms": [{"term": "Flaccid dysarthria", "desc": "이완형 마비말장애. 하운동신경원(LMN) 손상으로 근력 약화와 근긴장도 저하가 나타나는 마비말장애입니다."}]}, {"id": 13, "round": 3, "period": "1교시", "subject": "신경언어장애", "subjNum": 13, "question": "실어증 환자의 이름대기 촉진을 위한 반응정교화훈련(Response Elaboration Training, RET)의 핵심 원리는?", "choices": ["환자가 자발적으로 산출한 제한된 발화를 기반으로 치료사가 정보를 확장하여 모델링하고 더 길고 정교한 발화를 유도한다", "미리 정해진 목표 문장 20개를 암기할 때까지 오반응을 즉시 교정하며 반복 훈련한다", "치료사의 개입을 최소화하고 환자에게 오직 '예/아니오' 질문만 제시한다", "의미 단서를 배제하고 첫 음절 조음 위치만 촉각적으로 자극한다", "글자 쓰기 훈련만을 통해 구어 산출을 대체하도록 유도한다"], "answerText": "환자가 자발적으로 산출한 제한된 발화를 기반으로 치료사가 정보를 확장하여 모델링하고 더 길고 정교한 발화를 유도한다", "explanation": "RET는 정해진 정답을 강요하는 대신 환자가 산출한 창의적이고 자발적인 핵심 단어를 수용한 뒤, wh-질문과 모델링을 통해 발화의 길이와 정보량을 확장(loose training)하는 기법입니다.", "terms": [{"term": "RET", "desc": "Response Elaboration Training(반응정교화훈련). 환자의 자발적 발화를 토대로 정보 단위를 확장하여 구어 산출량을 늘리는 실어증 중재법입니다."}]}, {"id": 14, "round": 3, "period": "1교시", "subject": "신경언어장애", "subjNum": 14, "question": "구강인두 연하장애 환자에게 '멘델슨 기법(Mendelsohn maneuver)'을 적용하는 생리학적 목적은?", "choices": ["연하 반사 중 후두 거상(laryngeal elevation)을 수의적으로 수 초간 유지하여 윤상인두괄약근(UES)의 개방 시간과 폭을 늘린다", "설근부와 후인두벽의 접촉을 차단하여 비강 역류를 유도한다", "성대를 외전시켜 기도를 개방한 상태에서 음식물을 빠르게 삼키게 한다", "구강 준비기 저작 시간을 단축하여 음식물 덩어리를 크고 거칠게 유지한다", "인두 수축근의 연동을 억제하여 식도 입구를 닫아둔다"], "answerText": "연하 반사 중 후두 거상(laryngeal elevation)을 수의적으로 수 초간 유지하여 윤상인두괄약근(UES)의 개방 시간과 폭을 늘린다", "explanation": "멘델슨 기법은 목젖(갑상연골)이 가장 높이 올라간 시점에서 수 초간 힘을 주어 그 위치를 유지함으로써 상부식도괄약근(UES)이 더 넓고 오래 열리도록 돕는 연하 재활 기법입니다.", "terms": [{"term": "UES", "desc": "Upper Esophageal Sphincter(상부식도괄약근). 윤상인두근 등으로 구성되며 연하 시 이완되어 음식물이 식도로 넘어가게 합니다."}]}, {"id": 15, "round": 3, "period": "1교시", "subject": "신경언어장애", "subjNum": 15, "question": "전반 실어증(Global aphasia) 환자를 위한 시각적 행동치료(Visual Action Therapy, VAT)의 주된 치료 목표와 대상자 선정 기준은?", "choices": ["심한 구어 산출 및 청각적 이해 결함을 가진 환자에게 사물과 연결된 상징적 몸짓(gestures) 산출을 통해 의사소통 능력을 확립한다", "경미한 명칭 실어증 환자의 추상어 정의 능력을 고도화한다", "전도 실어증 환자의 다음절어 따라말하기 정확도를 95%까지 높인다", "베르니케 실어증 환자의 신조어 자가 모니터링과 구문 오류를 교정한다", "초피질 운동 실어증 환자의 문어 해독 속도를 향상시킨다"], "answerText": "심한 구어 산출 및 청각적 이해 결함을 가진 환자에게 사물과 연결된 상징적 몸짓(gestures) 산출을 통해 의사소통 능력을 확립한다", "explanation": "VAT는 모든 언어 양식(말하기, 듣기, 읽기, 쓰기)이 심하게 손상된 전반 실어증 환자를 대상으로 비구어적 시각·몸짓 상징 체계를 단계적으로 훈련하는 치료법입니다.", "terms": [{"term": "VAT", "desc": "Visual Action Therapy(시각적 행동치료). 사물 짝짓기부터 표상적 제스처 산출까지 단계적으로 훈련하는 비구어적 실어증 중재입니다."}]}, {"id": 16, "round": 4, "period": "1교시", "subject": "신경언어장애", "subjNum": 16, "question": "원발성 진행성 실어증(PPA)의 세 아형 중 문법적으로 단순하거나 노력성 발화(agrammatism)와 말실행증이 두드러지며 낱말 이해는 초기 보존되는 유형은?", "choices": ["비유창/비문법형 원발성 진행성 실어증(nfvPPA)", "의미형 원발성 진행성 실어증(svPPA)", "로고페닉형 원발성 진행성 실어증(lvPPA)", "전반형 혈관성 실어증", "베르니케 실어증"], "answerText": "비유창/비문법형 원발성 진행성 실어증(nfvPPA)", "explanation": "nfvPPA는 좌측 후하전두회 및 섬엽 위축으로 인해 비문법적 발화와 말실행증이 두드러지며 단일 낱말 이해는 비교적 보존됩니다.", "terms": [{"term": "PPA", "desc": "Primary Progressive Aphasia(원발성 진행성 실어증). 신경퇴행성 질환으로 언어 기능이 서서히 퇴행하는 증후군입니다."}]}, {"id": 17, "round": 4, "period": "1교시", "subject": "신경언어장애", "subjNum": 17, "question": "거짓연수마비(Pseudobulbar palsy)로 인한 경직형 마비말장애(Spastic dysarthria)의 해부학적 병소와 대표적 임상 증상은?", "choices": ["양측 상운동신경원(피질연수로) 손상으로 인해 쥐어짜는 듯한 노력성 음성(strained-strangled voice), 느린 속도, 감정실금이 동반된다", "일측 설하신경핵 손상으로 혀가 병소 쪽으로 편위되고 근섬유다발수축이 나타난다", "소뇌 충부 손상으로 음절 간 강세가 균등해지고 술 취한 듯한 보행을 보인다", "흑질 도파민 뉴런 소실로 단강도·단음도 및 안정 시 진전이 나타난다", "삼차신경 하악지 손상으로 저작 불능과 개구 시 턱 편위가 발생한다"], "answerText": "양측 상운동신경원(피질연수로) 손상으로 인해 쥐어짜는 듯한 노력성 음성(strained-strangled voice), 느린 속도, 감정실금이 동반된다", "explanation": "경직형 마비말장애는 양측 대뇌반구에서 뇌간 운동핵으로 내려가는 상운동신경원(피질연수로 및 추체외로)의 양측성 손상으로 발생하며, 근긴장도 증가와 병적 울음·웃음(감정실금)이 특징입니다.", "terms": [{"term": "Spastic dysarthria", "desc": "경직형 마비말장애. 양측 상운동신경원(UMN) 손상으로 후두·조음근의 경직과 느리고 쥐어짜는 발성이 나타납니다."}]}, {"id": 18, "round": 4, "period": "1교시", "subject": "신경언어장애", "subjNum": 18, "question": "실어증 환자의 구문 산출 향상을 위한 '억양 및 구문 자극 치료(HELPSS)'의 원리로 옳은 것은?", "choices": ["구문 구조의 난이도를 11단계 위계로 나누어 이야기 완성(story completion) 기법을 통해 목표 문장 구조를 자발적으로 산출하게 한다", "환자에게 문법 규칙을 명시적으로 암기시키고 품사 분류 시험을 치르게 한다", "노래 가락에 맞춰 모든 발화를 2음절 단어로 축약하여 말하게 한다", "청각적 입력을 완전히 차단하고 필담으로만 의사소통하게 한다", "신조어가 나올 때마다 즉각적인 부정적 피드백을 주어 발화를 억제한다"], "answerText": "구문 구조의 난이도를 11단계 위계로 나누어 이야기 완성(story completion) 기법을 통해 목표 문장 구조를 자발적으로 산출하게 한다", "explanation": "HELPSS(Helm Elicited Language Program for Syntax Stimulation)는 명령문, wh-의문문, 평서문, 수동태, 미래시제 등 11개 구문 위계를 이야기 완성 방식으로 훈련합니다.", "terms": [{"term": "HELPSS", "desc": "헬름 구문 자극 언어 프로그램. 비유창성·비문법성 실어증 환자의 구문 산출을 위계적으로 촉진하는 프로그램입니다."}]}, {"id": 19, "round": 4, "period": "1교시", "subject": "신경언어장애", "subjNum": 19, "question": "연하곤란 환자에게 '상성문 연하법(Supraglottic swallow)'을 교육할 때 올바른 수행 순서는?", "choices": ["숨을 깊이 들이마시고 참기 → 숨을 참은 채로 음식물 삼키기 → 삼킨 직후 즉시 기침하기 → 다시 한 번 마른 삼킴(dry swallow) 하기", "음식물을 입에 넣은 채로 크게 숨을 내쉬면서 고개를 뒤로 젖혀 삼키기", "삼키기 직전에 강하게 기침을 먼저 한 뒤 숨을 들이마시며 삼키기", "턱을 최대한 위로 들고 숨을 빠르게 들이마시며 액체를 한 번에 들이켜기", "음식물을 삼킨 후 10초간 호흡을 멈춘 상태에서 말을 크게 하기"], "answerText": "숨을 깊이 들이마시고 참기 → 숨을 참은 채로 음식물 삼키기 → 삼킨 직후 즉시 기침하기 → 다시 한 번 마른 삼킴(dry swallow) 하기", "explanation": "상성문 연하법은 연하 전후에 의도적으로 숨을 참아 진성대를 닫음으로써 기도를 보호하고, 연하 직후 기침을 통해 성대 상부에 남은 잔여물을 제거하는 기법입니다.", "terms": [{"term": "Supraglottic swallow", "desc": "상성문 연하법. 호흡 정지를 통해 진성대를 폐쇄시켜 기도 흡인을 예방하는 행동적 연하 치료 기법입니다."}]}, {"id": 20, "round": 4, "period": "1교시", "subject": "신경언어장애", "subjNum": 20, "question": "근위축성 측삭경화증(ALS, 루게릭병) 환자에게 나타나는 혼합형 마비말장애(Mixed dysarthria)의 가장 전형적인 조합은?", "choices": ["경직형(상운동신경원 손상) + 이완형(하운동신경원 손상)의 혼합 양상", "실조형(소뇌 손상) + 과다운동형(기저핵 손상)의 혼합 양상", "과소운동형(흑질 손상) + 일측성 상운동신경원형의 혼합 양상", "순수 말실행증 + 감각신경성 난청의 혼합 양상", "전도 실어증 + 경직형 마비말장애의 고정 조합"], "answerText": "경직형(상운동신경원 손상) + 이완형(하운동신경원 손상)의 혼합 양상", "explanation": "ALS는 대뇌 피질의 상운동신경원과 뇌간·척수의 하운동신경원이 동시에 점진적으로 퇴행하는 질환이므로 경직형과 이완형 마비말장애가 공존합니다.", "terms": [{"term": "ALS", "desc": "Amyotrophic Lateral Sclerosis(근위축성 측삭경화증). 상·하운동신경원이 모두 퇴행하여 진행성 근력 약화, 마비말장애, 연하곤란을 유발합니다."}]}, {"id": 21, "round": 5, "period": "1교시", "subject": "신경언어장애", "subjNum": 21, "question": "우반구 손상(RHD) 환자가 보이는 의사소통 결함의 특징으로 가장 옳은 것은?", "choices": ["음운·구문 형식은 보존되나 간접화행·유머·은유 이해 결함, 감정적 운율(aprosodia) 저하, 병식 결여(anosognosia)가 나타난다", "심한 자곤 발화와 착어가 주증상이며 베르니케 실어증이 필수 동반된다", "단어 인출 장애와 전보문 발화가 핵심이며 우측 편마비가 전형적이다", "시공간 무시는 전혀 나타나지 않으며 좌측 시야의 글자만 선택적으로 읽는다", "상대방의 표정과 억양 단서에 지나치게 민감하여 과도한 공감을 보인다"], "answerText": "음운·구문 형식은 보존되나 간접화행·유머·은유 이해 결함, 감정적 운율(aprosodia) 저하, 병식 결여(anosognosia)가 나타난다", "explanation": "우반구 손상(RHD) 환자는 화용적 맥락 통합, 감정적 운율, 시공간 주의(좌측 무시), 질병실인증에서 뚜렷한 결함을 보입니다.", "terms": [{"term": "RHD", "desc": "Right Hemisphere Damage(우반구 손상). 화용언어 및 인지-의사소통장애를 초래합니다."}, {"term": "anosognosia", "desc": "질병실인증(병식 결여). 자신의 마비나 결함을 인식하지 못하는 신경학적 증상입니다."}]}, {"id": 22, "round": 5, "period": "1교시", "subject": "신경언어장애", "subjNum": 22, "question": "의미형 원발성 진행성 실어증(svPPA) 환자에게서 두드러지게 관찰되는 읽기 및 쓰기 특징은?", "choices": ["자소-음소 대응이 불규칙한 예외 단어(irregular words)를 규칙적으로 잘못 읽는 표층 난독증(surface dyslexia)이 나타난다", "무의미 비단어(nonwords) 해독이 완전히 불가능한 음운 난독증만 나타난다", "글자 형태는 전혀 인식하지 못하나 사물의 개념과 의미는 완벽히 설명한다", "좌측 시야의 단어 첫 글자만 생략하는 무시 난독증이 핵심이다", "모든 단어를 반대 의미의 단어로 치환하여 읽는 심층 난독증만 나타난다"], "answerText": "자소-음소 대응이 불규칙한 예외 단어(irregular words)를 규칙적으로 잘못 읽는 표층 난독증(surface dyslexia)이 나타난다", "explanation": "전측두엽 위축으로 의미 기억(어휘 개념)이 손상되는 svPPA에서는 어휘적 지식에 의존해야 하는 불규칙 예외 단어 읽기가 손상되어 소리 나는 대로 읽는 표층 난독증(surface dyslexia)이 나타납니다.", "terms": [{"term": "svPPA", "desc": "Semantic variant PPA(의미형 원발성 진행성 실어증). 전측두엽 위축으로 낱말 의미와 사물 개념 지식이 소실되는 PPA 아형입니다."}]}, {"id": 23, "round": 5, "period": "1교시", "subject": "신경언어장애", "subjNum": 23, "question": "성인 실어증 환자의 기능적 의사소통 증진을 위한 PACE(Promoting Aphasics' Communicative Effectiveness) 치료의 4대 기본 원칙에 해당하지 않는 것은?", "choices": ["치료사가 환자의 오류를 즉시 교정하고 반드시 구어(spoken word)로만 메시지를 전달하도록 제한한다", "치료사와 환자가 정보 송신자(sender)와 수신자(receiver) 역할을 동등하게 교대한다", "교환되는 메시지는 수신자가 미리 알지 못하는 새로운 정보(new information)여야 한다", "환자는 구어, 몸짓, 그림, 쓰기 등 어떤 의사소통 채널이든 자유롭게 선택할 수 있다", "피드백은 메시지가 성공적으로 전달되었는지 여부에 대한 자연스러운 반응으로 제공한다"], "answerText": "치료사가 환자의 오류를 즉시 교정하고 반드시 구어(spoken word)로만 메시지를 전달하도록 제한한다", "explanation": "PACE 치료는 멀티모달 의사소통(구어, 제스처, 그리기, 쓰기 등 모든 수단 허용)을 장려하며, 구어 산출만을 강제하지 않습니다.", "terms": [{"term": "PACE", "desc": "Promoting Aphasics' Communicative Effectiveness. 실생활 대화와 유사한 정보 교환 환경에서 다양한 의사소통 수단 활용을 촉진하는 실어증 화용 치료법입니다."}]}, {"id": 24, "round": 5, "period": "1교시", "subject": "신경언어장애", "subjNum": 24, "question": "헌팅턴병(Huntington's disease) 환자에게서 나타나는 과다운동형 마비말장애(Hyperkinetic dysarthria)의 말 산출 양상으로 옳은 것은?", "choices": ["불수의적인 무도병성 움직임으로 인해 발화 속도가 불규칙하게 변하고 갑작스러운 강도 폭발, 거친 음질, 간헐적 조음 왜곡이 나타난다", "발화 전체가 극도로 느리고 단조로우며 성문하압이 일정하게 유지된다", "자발적 발화 개시는 어렵지만 노래 부르기에서는 완벽한 유창성을 보인다", "양측 연구개 마비로 인해 지속적인 과비음만 단독으로 나타난다", "조음 위치 탐색 행동과 함께 단어 첫 음소 반복만 반복적으로 출현한다"], "answerText": "불수의적인 무도병성 움직임으로 인해 발화 속도가 불규칙하게 변하고 갑작스러운 강도 폭발, 거친 음질, 간헐적 조음 왜곡이 나타난다", "explanation": "헌팅턴병은 기저핵 선조체(미상핵)의 퇴행으로 불수의적이고 예측 불가능한 무도병(chorea) 움직임이 호흡·발성·조음 근육을 방해하여 불규칙한 과다운동형 마비말장애를 유발합니다.", "terms": [{"term": "Hyperkinetic dysarthria", "desc": "과다운동형 마비말장애. 기저핵 회로 이상으로 불수의적 운동(무도병, 근긴장이상, 진전 등)이 말 산출을 방해하는 장애입니다."}]}, {"id": 25, "round": 5, "period": "1교시", "subject": "신경언어장애", "subjNum": 25, "question": "연하장애 환자의 보상적 자세 전략 중 '턱 당기기(Chin-tuck / Chin-down)' 자세가 가장 효과적인 임상 상황은?", "choices": ["인두 연하 반사 지연(delayed pharyngeal swallow)이 있거나 설근부 후방 이동이 약해 후두개곡(valleculae)에 잔여물이 남는 경우", "일측 인두벽 마비가 있어 건측으로 음식물을 통과시켜야 하는 경우", "구강 준비기 저작이 불가능하여 중력으로 음식물을 인두로 빠르게 흘려보내야 하는 경우", "상부식도괄약근의 과긴장으로 식도 입구를 물리적으로 비틀어 열어야 하는 경우", "경추 골절로 인해 목의 굴곡이 의학적으로 엄격히 금지된 경우"], "answerText": "인두 연하 반사 지연(delayed pharyngeal swallow)이 있거나 설근부 후방 이동이 약해 후두개곡(valleculae)에 잔여물이 남는 경우", "explanation": "턱 당기기(chin-tuck) 자세는 후두개곡 공간을 넓히고 설근부와 후인두벽 간 거리를 좁히며 기도 입구를 좁혀 주어 인두 연하 반사가 지연될 때 조기 유출로 인한 흡인을 예방합니다.", "terms": [{"term": "Chin-tuck", "desc": "턱 당기기 자세. 고개를 숙여 턱을 가슴 쪽으로 당기는 연하 보상 자세로 기도 입구를 좁히고 후두개곡 공간을 확장합니다."}]}, {"id": 26, "round": 1, "period": "1교시", "subject": "언어발달장애", "subjNum": 1, "question": "만 5세 6개월 아동이 문법형태소 산출에서는 또래와 차이가 없으나, 대화 시 상대방의 배경지식을 고려하지 않고 일방적으로 자신의 관심사만 이야기하며 관용어를 문자 그대로 해석한다. 가장 적절한 중재 목표는?", "choices": ["화용언어 능력 향상을 위한 대화 차례 지키기, 주제 유지 및 추론적 이해 훈련", "평균발화길이(MLU) 확장을 위한 주격·목적격 조사 및 연결어미 집중 산출 훈련", "음운인식 증진을 위한 음절 탈락 및 초성 변별 훈련", "구강운동기능 강화를 위한 비구어적 조음기관 근력 훈련", "수용어휘량 급증을 위한 명사·동사 중심의 그림카드 명명 훈련"], "answerText": "화용언어 능력 향상을 위한 대화 차례 지키기, 주제 유지 및 추론적 이해 훈련", "explanation": "문법과 음운 형식은 양호하나 사회적 맥락에 맞는 언어 사용(화용론)과 비문자적 이해에 결함을 보이는 사례로 화용언어 중재가 핵심입니다.", "terms": [{"term": "화용언어", "desc": "Pragmatics. 사회적 맥락과 청자의 의도에 맞게 언어를 적절히 사용하는 능력입니다."}, {"term": "MLU", "desc": "Mean Length of Utterance(평균발화길이). 총 형태소 수를 발화 수로 나눈 구문 발달 지표입니다."}]}, {"id": 27, "round": 1, "period": "1교시", "subject": "언어발달장애", "subjNum": 2, "question": "단순언어장애(SLI / 발달성언어장애 DLD) 아동이 전형적 발달 아동에 비해 특히 두드러진 결함을 보이는 한국어 문법형태소 및 처리 특성으로 가장 옳은 것은?", "choices": ["음운적 현저성이 낮은 조사·어미의 생략이나 대치가 빈번하며, 비단어 따라말하기(nonword repetition) 수행력이 현저히 저하된다", "어휘 의미 영역은 정상 상위권이나 조음기관 마비로 인한 구어 명료도 저하만 나타난다", "문법형태소 산출은 완벽하나 반향어와 상동행동이 핵심 진단 기준이다", "비언어성 지능지수가 70 미만으로 전반적 인지 발달 지연을 동반한다", "청력 손실이 주요 원인이며 보청기 착용 시 문법 결함이 즉시 소실된다"], "answerText": "음운적 현저성이 낮은 조사·어미의 생략이나 대치가 빈번하며, 비단어 따라말하기(nonword repetition) 수행력이 현저히 저하된다", "explanation": "발달성언어장애(DLD/SLI) 아동은 청력·신경학적·지적 결함이 없음에도 형태·구문론적 처리와 음운 작업기억(비단어 따라말하기)에서 뚜렷한 취약성을 보입니다.", "terms": [{"term": "DLD", "desc": "Developmental Language Disorder(발달성언어장애). 의학적 원인이나 지적장애 없이 언어 습득과 사용에 지속적 어려움을 보이는 장애입니다."}]}, {"id": 28, "round": 1, "period": "1교시", "subject": "언어발달장애", "subjNum": 3, "question": "자연주의적 언어중재 기법 중 '환경중심 언어중재(Milieu Teaching)'의 하위 전략인 '시간지연(Time Delay)'에 대한 설명으로 가장 옳은 것은?", "choices": ["아동이 선호하는 사물이나 활동을 통제한 상태에서 기대에 찬 표정으로 기다려 아동이 먼저 자발적으로 의사소통을 시작하도록 유도한다", "아동이 산출한 불완전한 발화에 새로운 의미 정보를 추가하여 문법적으로 완성된 문장을 들려준다", "치료사가 먼저 목표 문장을 시범 보이고 아동에게 그대로 따라 말하도록 지시한다", "아동이 요청하기 전에 필요한 장난감을 모두 손에 쥐어 주어 좌절감을 제거한다", "일정한 시간 간격으로 타이머를 울려 낱말 카드를 기계적으로 읽게 한다"], "answerText": "아동이 선호하는 사물이나 활동을 통제한 상태에서 기대에 찬 표정으로 기다려 아동이 먼저 자발적으로 의사소통을 시작하도록 유도한다", "explanation": "시간지연(Time Delay)은 일상 루틴이나 선호 활동 중 적절한 시점에 잠시 멈추고 시선을 맞추며 기다림으로써 언어적 촉구 없이 아동의 자발적 의사소통 개시를 유도하는 전략입니다.", "terms": [{"term": "Milieu Teaching", "desc": "환경중심 언어중재. 아동의 흥미와 자연스러운 일상 상호작용 맥락 속에서 모델링, 요구-모델, 시간지연, 우발교수를 활용하는 중재법입니다."}]}, {"id": 29, "round": 1, "period": "1교시", "subject": "언어발달장애", "subjNum": 4, "question": "학령전기 아동의 이야기(Narrative) 발달 단계 중 Applebee의 6단계 발달 순서에서 '중심 주제는 있으나 사건 간의 시간적·인과적 연결 없이 개별 사건들이 나열되는 단계'는?", "choices": ["연쇄(Sequence)", "산만(Heap)", "초기 서사(Primitive narrative)", "비초점 사슬(Unfocused chain)", "진정한 이야기(True narrative)"], "answerText": "연쇄(Sequence)", "explanation": "Applebee의 이야기 발달 6단계는 ① 산만(Heap) → ② 연쇄(Sequence: 중심 주제를 기준으로 사건 나열) → ③ 초기 서사(Primitive narrative) → ④ 비초점 사슬(Unfocused chain) → ⑤ 초점 사슬(Focused chain) → ⑥ 진정한 이야기(True narrative) 순으로 발달합니다.", "terms": [{"term": "Narrative", "desc": "이야기(담화). 시간적·인과적 구조를 갖춘 확장된 담화 형태로 학령기 학습 및 문해력 발달의 핵심 기반입니다."}]}, {"id": 30, "round": 1, "period": "1교시", "subject": "언어발달장애", "subjNum": 5, "question": "자폐스펙트럼장애(ASD) 영유아의 조기 선별 및 중재에서 가장 중요한 전언어기(prelinguistic) 핵심 결함 지표는?", "choices": ["공동주의(Joint Attention: 시선 교대 및 서술적 가리키기)와 사회적 참조(Social Referencing)의 결함", "물건을 손에 쥐고 흔드는 감각운동적 탐색 행동의 부재", "요구하기(imperative pointing) 기능의 과도한 발달", "울음소리의 기본주파수 저하로 인한 발성량 증가", "생후 6개월 이전의 옹알이 소실 없는 정상적 음절성 옹알이"], "answerText": "공동주의(Joint Attention: 시선 교대 및 서술적 가리키기)와 사회적 참조(Social Referencing)의 결함", "explanation": "자폐스펙트럼장애 영유아는 물건을 얻기 위한 도구적(요구적) 가리키기보다 타인과 흥미나 경험을 공유하기 위한 서술적(declarative) 공동주의 행동이 현저히 결여되어 있습니다.", "terms": [{"term": "Joint Attention", "desc": "공동주의(함께 주의하기). 두 사람이 동일한 사물이나 사건에 주의를 공유하기 위해 시선을 교대하거나 가리키는 사회적 의사소통의 핵심 토대입니다."}]}, {"id": 31, "round": 2, "period": "1교시", "subject": "언어발달장애", "subjNum": 6, "question": "자폐스펙트럼장애 무발화 아동을 대상으로 PECS를 도입할 때, 1단계(신체적 교환)에서 반드시 지켜야 할 핵심 원칙은?", "choices": ["언어적 촉구 없이 두 명의 치료사(의사소통 상대자와 신체적 촉구자)가 협력하여 자발적 시작을 유도한다", "그림카드를 건네기 전에 아동이 목표 낱말의 첫 음절을 모방 발성하도록 요구한다", "한 번에 10개 이상의 선호물 그림카드를 배치하여 변별 선택을 동시에 훈련한다", "아동이 카드를 만지기만 해도 치료사가 먼저 다가가 카드를 집어 준다", "문장 스트립에 문장 시작 카드를 부착하여 구문 구조를 먼저 학습시킨다"], "answerText": "언어적 촉구 없이 두 명의 치료사(의사소통 상대자와 신체적 촉구자)가 협력하여 자발적 시작을 유도한다", "explanation": "PECS 1단계는 촉구 의존성을 방지하기 위해 언어적 촉구를 일절 사용하지 않고 신체적 촉구자가 뒤에서 교환 동작을 안내한 뒤 점차 소거합니다.", "terms": [{"term": "PECS", "desc": "Picture Exchange Communication System(그림교환의사소통체계). 자발적 의사소통 개시를 핵심으로 하는 6단계 AAC 프로그램입니다."}]}, {"id": 32, "round": 2, "period": "1교시", "subject": "언어발달장애", "subjNum": 7, "question": "한국어 발달 평가 도구 중 '영유아 언어발달검사(SELSI)'와 '취학전 아동의 수용언어 및 표현언어 발달척도(PRES)'의 주요 차이점으로 옳은 것은?", "choices": ["SELSI는 주로 주양육자 보고(면담)를 통해 생후 4~35개월 영유아의 언어를 평가하고, PRES는 직접 검사와 보고를 병행하여 만 2~6세 아동을 평가한다", "SELSI는 만 6세 이상 학령기 아동 전용이며, PRES는 신생아 선별검사이다", "SELSI는 조음 정확도만을 측정하고, PRES는 읽기 유창성만을 측정한다", "두 검사 모두 표준화 규준이 없는 비공식 행동 관찰 체크리스트이다", "PRES는 부모 면담만으로 실시해야 하며 아동에게 직접 자극을 제시할 수 없다"], "answerText": "SELSI는 주로 주양육자 보고(면담)를 통해 생후 4~35개월 영유아의 언어를 평가하고, PRES는 직접 검사와 보고를 병행하여 만 2~6세 아동을 평가한다", "explanation": "SELSI는 생후 4~35개월 영유아를 대상으로 부모 보고를 통해 수용·표현 언어를 평가하며, PRES는 만 2세~6세 11개월 아동을 대상으로 직접 검사와 관찰·보고를 통해 언어연령을 산출합니다.", "terms": [{"term": "SELSI", "desc": "Sequenced Language Scale for Infants(영유아 언어발달검사). 생후 4~35개월 영유아의 수용 및 표현 언어 발달 수준을 평가합니다."}, {"term": "PRES", "desc": "Preschool Receptive-Expressive Language Scale(취학전 아동의 수용언어 및 표현언어 발달척도). 만 2~6세 아동의 수용·표현 언어연령을 산출합니다."}]}, {"id": 33, "round": 2, "period": "1교시", "subject": "언어발달장애", "subjNum": 8, "question": "학령기 아동의 상위언어능력(Metalinguistic awareness) 발달을 평가할 때 '음운인식(Phonological awareness)' 과제의 난이도 위계가 쉬운 것부터 어려운 순서로 바르게 배열된 것은?", "choices": ["단어 분절 → 음절 합성·탈락 → 초성-각운(Onset-Rime) 변별 → 음소 분절 및 음소 대치", "음소 대치 → 음소 분절 → 음절 합성 → 단어 분절", "초성-각운 변별 → 음소 탈락 → 단어 분절 → 음절 합성", "음소 합성 → 단어 분절 → 음소 대치 → 음절 분절", "음절 탈락 → 음소 대치 → 초성 변별 → 단어 분절"], "answerText": "단어 분절 → 음절 합성·탈락 → 초성-각운(Onset-Rime) 변별 → 음소 분절 및 음소 대치", "explanation": "음운인식은 큰 단위(단어, 음절)에서 시작해 중간 단위(초성-각운), 그리고 가장 작고 추상적인 개별 음소(phoneme) 조작(분절, 탈락, 대치) 순서로 발달합니다.", "terms": [{"term": "Metalinguistic awareness", "desc": "상위언어인식. 언어를 의사소통 도구일 뿐만 아니라 분석하고 조작할 수 있는 객관적 대상으로 인식하는 능력입니다."}]}, {"id": 34, "round": 2, "period": "1교시", "subject": "언어발달장애", "subjNum": 9, "question": "언어발달지연 아동의 자발화 분석에서 '다양한 낱말 수(NDW)'와 '총 낱말 수(NTW)'에 대한 임상적 해석으로 가장 적절한 것은?", "choices": ["NDW는 아동의 표현 어휘 다양성(의미론적 풍부함)을 반영하며, NTW는 전반적인 발화량과 언어적 유창성을 반영한다", "NDW가 높고 NTW가 낮을수록 극심한 표현어휘 빈곤을 의미한다", "NDW와 NTW는 반드시 50발화 이상의 읽기 낭독 자료에서만 산출해야 한다", "NTW는 문법형태소의 정확한 사용 비율만을 백분율로 나타낸 지표이다", "NDW는 연령이 증가함에 따라 점차 감소하여 10 이하로 수렴하는 것이 정상이다"], "answerText": "NDW는 아동의 표현 어휘 다양성(의미론적 풍부함)을 반영하며, NTW는 전반적인 발화량과 언어적 유창성을 반영한다", "explanation": "NDW(Number of Different Words)는 중복을 제외한 서로 다른 어휘의 수로 어휘 다양성을, NTW(Number of Total Words)는 산출된 전체 단어 수로 발화 생산성을 평가합니다.", "terms": [{"term": "NDW", "desc": "Number of Different Words(다른 낱말 수). 자발화 표본에서 산출된 고유 어휘의 수로 어휘 다양성의 민감한 발달 지표입니다."}]}, {"id": 35, "round": 2, "period": "1교시", "subject": "언어발달장애", "subjNum": 10, "question": "구어 이해 결함을 보이는 언어발달장애 아동에게 '중심축 반응 훈련(Pivotal Response Training, PRT)'을 적용할 때 활용하는 핵심 동기유발 요소가 아닌 것은?", "choices": ["아동의 선택권을 배제하고 치료사가 미리 정한 비선호 과제만을 반복적으로 제시한다", "아동이 스스로 활동과 장난감을 선택(child choice)할 수 있는 기회를 제공한다", "이미 습득한 유지 과제(maintenance tasks)와 새로운 습득 과제를 적절히 혼합한다", "아동의 시도에 대해 과제와 직접 연관된 자연적 강화물(natural reinforcers)을 제공한다", "정확한 반응뿐 아니라 의미 있는 의사소통 시도(attempts)에 대해서도 강화한다"], "answerText": "아동의 선택권을 배제하고 치료사가 미리 정한 비선호 과제만을 반복적으로 제시한다", "explanation": "PRT는 자폐 및 언어발달장애 아동의 핵심 영역(동기, 다중 단서 반응, 자기관리, 사회적 시작)을 표적으로 하며, 아동의 선택권 부여, 유지·습득 과제 혼합, 시도 강화, 자연적 강화를 핵심 전략으로 삼습니다.", "terms": [{"term": "PRT", "desc": "Pivotal Response Training(중심축 반응 훈련). 동기유발과 다중 단서 반응 같은 중심축 영역을 중재하여 광범위한 발달 변화를 유도하는 자연주의 행동중재법입니다."}]}, {"id": 36, "round": 3, "period": "1교시", "subject": "언어발달장애", "subjNum": 11, "question": "학령기 난독증(dyslexia) 아동이 규칙적인 고빈도 낱말은 읽으나 무의미 비단어(nonword) 해독에 극심한 어려움을 보였다. 이 아동의 핵심 결함 기전은?", "choices": ["음운처리(phonological processing) 및 음소 합성·분절을 통한 음운 해독 경로의 손상", "시지각적 글자 형태 전체를 기억하는 어휘적 읽기 경로만의 단독 손상", "안구 운동 조절 근육의 마비로 인한 양안 복시", "구문론적 복문 이해 능력 결함으로 인한 독해 속도 저하", "단어 의미 연결망 붕괴로 인한 청각적 낱말 이해 상실"], "answerText": "음운처리(phonological processing) 및 음소 합성·분절을 통한 음운 해독 경로의 손상", "explanation": "비단어 해독 실패는 글자(자소)를 소리(음소)로 변환하는 음운 해독 경로(non-lexical route) 및 음운처리 결함을 지시합니다.", "terms": [{"term": "dyslexia", "desc": "난독증. 정상 지능에도 정확한 단어 재인과 해독·철자 능력에 지속적 어려움을 보이는 특정학습장애입니다."}]}, {"id": 37, "round": 3, "period": "1교시", "subject": "언어발달장애", "subjNum": 12, "question": "취학 전 아동에게 '상호작용적 책읽기(Dialogic Reading)'를 적용할 때 활용하는 PEER 기법과 CROWD 질문 전략에 대한 설명으로 옳은 것은?", "choices": ["성인이 질문으로 아동의 발화를 유도(Prompt)하고, 반응을 평가(Evaluate)·확장(Expand)하며, 아동이 확장된 표현을 반복(Repeat)하도록 돕는다", "성인이 처음부터 끝까지 끊김 없이 책을 낭독하고 아동은 침묵하며 경청만 하도록 한다", "그림은 모두 가리고 글자만 보여주며 자소-음소 해독 정확도만 평가한다", "아동이 틀린 대답을 하면 즉시 책읽기를 중단하고 낱말 쓰기 숙제를 부과한다", "사실적 기억 질문만을 사용하여 추론적·개방형 질문(Open-ended questions)을 배제한다"], "answerText": "성인이 질문으로 아동의 발화를 유도(Prompt)하고, 반응을 평가(Evaluate)·확장(Expand)하며, 아동이 확장된 표현을 반복(Repeat)하도록 돕는다", "explanation": "Whitehurst의 Dialogic Reading은 PEER(Prompt-Evaluate-Expand-Repeat) 상호작용 절차와 CROWD(완성, 회상, 개방형, Wh-질문, 거리두기) 질문을 통해 아동이 이야기의 주체가 되도록 촉진합니다.", "terms": [{"term": "Dialogic Reading", "desc": "상호작용적 책읽기. 성인과 아동이 책 내용을 매개로 대화를 주고받으며 어휘·구문·이야기 능력을 촉진하는 근거기반 중재법입니다."}]}, {"id": 38, "round": 3, "period": "1교시", "subject": "언어발달장애", "subjNum": 13, "question": "수용·표현 어휘력 검사(REVT)에서 수용어휘 등가연령은 만 5세 0개월(정상 범위)이나 표현어휘 등가연령이 만 3세 2개월(-2 SD 이하)로 나타난 만 5세 아동의 프로파일 해석으로 가장 적절한 것은?", "choices": ["단어 의미 표상은 형성되어 있으나 음운 표상 인출 또는 어휘 접근(lexical access) 과정의 비효율성을 시사한다", "청각적 입력 단계의 말초성 감각신경성 난청이 유일한 원인이다", "모든 어휘의 개념 지식이 소실되어 사물의 용도를 전혀 이해하지 못한다", "수용어휘가 표현어휘보다 항상 낮게 나타나는 전형적 발달 패턴이다", "문어 독해 능력은 만 10세 수준이나 구어 이해력이 전혀 없는 상태이다"], "answerText": "단어 의미 표상은 형성되어 있으나 음운 표상 인출 또는 어휘 접근(lexical access) 과정의 비효율성을 시사한다", "explanation": "수용어휘는 연령 수준으로 보존되면서 표현어휘만 현저히 낮은 경우, 저장된 의미 표상에서 음운 형태를 검색·인출하는 단어 찾기(word-finding) 과정의 어려움을 시사하므로 의미-음운 단서 결합 중재가 효과적입니다.", "terms": [{"term": "REVT", "desc": "Receptive and Expressive Vocabulary Test(수용·표현 어휘력 검사). 만 2세 6개월~성인을 대상으로 수용어휘와 표현어휘 능력을 각각 평가하는 표준화 검사입니다."}]}, {"id": 39, "round": 3, "period": "1교시", "subject": "언어발달장애", "subjNum": 14, "question": "초기 문해력(Emergent Literacy) 발달에서 '인쇄물 개념(Print awareness)'을 촉진하기 위한 언어재활사의 중재 전략으로 가장 적절한 것은?", "choices": ["책읽기 중 손가락으로 글자 방향(왼쪽에서 오른쪽)을 짚어주며 제목, 글자와 그림의 차이, 문장 부호의 기능을 명시적으로 언급한다", "만 2세 아동에게 한글 자모음 철자 규칙 시험지를 매일 50문항씩 풀게 한다", "책의 그림을 완전히 제거하여 아동이 글자 모양에만 집중하도록 강제한다", "읽기 방향과 관계없이 페이지의 아무 위치나 무작위로 가리키며 읽어준다", "구어 어휘가 10개 미만인 영아에게 한자 성어 암기를 우선 실시한다"], "answerText": "책읽기 중 손가락으로 글자 방향(왼쪽에서 오른쪽)을 짚어주며 제목, 글자와 그림의 차이, 문장 부호의 기능을 명시적으로 언급한다", "explanation": "인쇄물 참조(Print referencing) 기법은 책읽기 상호작용 중 글자의 방향성, 낱말 경계, 책의 구조 등을 언어적·비언어적으로 짚어주어 초기 문해 인식을 크게 향상시킵니다.", "terms": [{"term": "Emergent Literacy", "desc": "초기 문해력. 정식 읽기·쓰기 교육을 받기 전 영유아기부터 형성되는 인쇄물 개념, 음운인식, 알파벳 지식 등의 기초 문해 능력입니다."}]}, {"id": 40, "round": 3, "period": "1교시", "subject": "언어발달장애", "subjNum": 15, "question": "취약 X 증후군(Fragile X syndrome) 남아에게서 전형적으로 관찰되는 말·언어 행동 표현형(behavioral phenotype)은?", "choices": ["빠르고 변동적인 말 속도(속화 양상), 반복적·보속적 발화(perseveration), 눈맞춤 회피 및 사회적 불안", "진행성 청력 소실과 망막색소변성증이 핵심인 어셔 증후군과 동일한 언어 양상", "초기부터 완벽한 화용언어 능력과 과도한 낯선 사람 친화력(칵테일 파티 화법)", "연구개 파열로 인한 심한 과비음과 점진적 근위축", "단어 의미 기억만 선택적으로 소실되는 의미 치매 양상"], "answerText": "빠르고 변동적인 말 속도(속화 양상), 반복적·보속적 발화(perseveration), 눈맞춤 회피 및 사회적 불안", "explanation": "취약 X 증후군은 유전성 지적장애의 주요 원인으로, 남아의 경우 빠른 발화 속도, 어휘·구문 반복(보속증), 사회적 불안으로 인한 눈맞춤 회피가 두드러집니다.", "terms": [{"term": "perseveration", "desc": "보속증. 자극이나 주제가 바뀌었음에도 이전의 단어, 구문, 행동을 부적절하게 계속 반복하는 현상입니다."}]}, {"id": 41, "round": 4, "period": "1교시", "subject": "언어발달장애", "subjNum": 16, "question": "인공와우(CI) 이식 선천성 심도 난청 아동의 초기 청능언어재활(AVT) 단계에서 탐지(Detection)와 변별(Discrimination) 이후 진행되는 위계 순서는?", "choices": ["확인(Identification) → 이해(Comprehension)", "이해(Comprehension) → 확인(Identification)", "문어 해독 → 음소 탐지", "복문 산출 → 초분절음 변별", "독화 단독 의존 → 청각 단서 제거"], "answerText": "확인(Identification) → 이해(Comprehension)", "explanation": "Erber의 청능 훈련 4단계는 탐지(Detection) → 변별(Discrimination) → 확인(Identification) → 이해(Comprehension) 순으로 진행됩니다.", "terms": [{"term": "CI", "desc": "Cochlear Implant(인공와우). 내이 유모세포를 대신해 청신경을 직접 전기 자극하는 청각 보조 장치입니다."}, {"term": "AVT", "desc": "Auditory-Verbal Therapy(청각구어치료). 잔존 청력과 인공와우를 통한 청각 경로 발달을 극대화하는 치료법입니다."}]}, {"id": 42, "round": 4, "period": "1교시", "subject": "언어발달장애", "subjNum": 17, "question": "다운증후군(Down syndrome) 아동의 언어 발달 프로파일을 가장 정확하게 기술한 것은?", "choices": ["수용언어와 사회화·화용적 의도는 비교적 강점이나, 표현 구문(문법형태소)과 조음 명료도에서 상대적으로 큰 지연을 보인다", "표현 구문 능력은 또래 상위권이나 사회적 눈맞춤과 공동주의가 완전히 결여되어 있다", "비유적 관용어 이해력이 매우 뛰어나나 수용어휘량이 거의 0에 가깝다", "청력 손실이나 중이염 병력이 전혀 없으며 구강 구조가 정상보다 넓다", "초기 문해력 중 음운 해독 능력이 시지각적 통단어 읽기보다 월등히 우수하다"], "answerText": "수용언어와 사회화·화용적 의도는 비교적 강점이나, 표현 구문(문법형태소)과 조음 명료도에서 상대적으로 큰 지연을 보인다", "explanation": "다운증후군 아동은 상대적으로 양호한 사회적 상호작용 및 수용어휘에 비해 구강안면 구조 특성(상악 저형성, 상대적 대설증)과 음운작업기억 제약으로 표현 문법과 말 명료도가 취약합니다.", "terms": [{"term": "Down syndrome", "desc": "다운증후군(21번 삼염색체증). 수용언어와 화용적 강점에 비해 표현 구문 및 말 명료도 지연이 두드러지는 염색체 증후군입니다."}]}, {"id": 43, "round": 4, "period": "1교시", "subject": "언어발달장애", "subjNum": 18, "question": "학령기 아동의 '구문적 복잡성(Syntactic complexity)'을 평가하기 위해 자발화에서 산출하는 '종속절 비율(Subordination Index, SI)'에 대한 설명으로 옳은 것은?", "choices": ["전체 C-unit(또는 T-unit) 수에 대한 주절과 종속절을 합한 전체 절(clause) 수의 비율로, 값이 클수록 복문 사용이 활발함을 의미한다", "전체 발화 중 1음절 감탄사가 차지하는 백분율이다", "종속절 비율이 1.0 미만일수록 고도로 복잡한 내포문을 자주 사용한다는 뜻이다", "단문만 사용하는 아동의 종속절 비율은 항상 3.0 이상으로 산출된다", "조음 오류의 수를 전체 음절 수로 나눈 조음 명료도 지표이다"], "answerText": "전체 C-unit(또는 T-unit) 수에 대한 주절과 종속절을 합한 전체 절(clause) 수의 비율로, 값이 클수록 복문 사용이 활발함을 의미한다", "explanation": "종속절 비율(SI = 총 절 수 / 총 C-unit 수)은 모든 발화가 단문(1개 절)일 때 1.0이며, 관계절·부사절·명사절 등 종속절이 결합된 복문 사용이 늘어날수록 1.0보다 커집니다.", "terms": [{"term": "C-unit", "desc": "Communication Unit. 하나의 주절과 그에 딸린 모든 종속절로 구성된 학령기 구문 분석의 기본 단위입니다."}]}, {"id": 44, "round": 4, "period": "1교시", "subject": "언어발달장애", "subjNum": 19, "question": "이중언어(Bilingual) 환경에서 성장하는 아동의 언어장애 여부를 감별 진단할 때 언어재활사가 준수해야 할 평가 원칙으로 가장 옳은 것은?", "choices": ["아동이 사용하는 두 언어(L1과 L2) 모두에서 수용·표현 능력을 평가해야 하며, 두 언어 모두에서 또래 대비 유의한 지연이 있을 때 언어장애로 진단한다", "제2언어(L2) 단일 언어 규준만을 기계적으로 적용하여 평균 이하이면 즉시 언어장애로 확진한다", "언어 혼란을 막기 위해 가정에서 부모가 모국어(L1) 사용을 전면 중단하도록 권고한다", "코드 스위칭(code-switching)이 관찰되면 심각한 신경학적 실어증의 징후로 판정한다", "두 언어의 어휘를 합산한 개념 어휘(conceptual vocabulary)는 절대 고려하지 않는다"], "answerText": "아동이 사용하는 두 언어(L1과 L2) 모두에서 수용·표현 능력을 평가해야 하며, 두 언어 모두에서 또래 대비 유의한 지연이 있을 때 언어장애로 진단한다", "explanation": "이중언어 아동은 단일언어 아동과 어휘 분포가 다르므로 두 언어 모두를 평가하고 개념 어휘를 고려해야 하며, 진정한 언어장애라면 두 언어 모두에서 결함이 나타납니다.", "terms": [{"term": "code-switching", "desc": "코드 스위칭(언어 전환). 이중언어 화자가 대화 맥락에 따라 한 발화나 대화 내에서 두 언어를 자연스럽게 번갈아 사용하는 현상입니다."}]}, {"id": 45, "round": 4, "period": "1교시", "subject": "언어발달장애", "subjNum": 20, "question": "가정 중심 영유아 언어중재에서 부모 코칭(Parent coaching)의 효과적인 실행 절차로 가장 적절한 것은?", "choices": ["부모와 함께 목표 설정 → 치료사의 시범(modeling) → 부모의 실제 적용(practice) → 구체적이고 긍정적인 피드백 및 성찰", "부모는 치료실 밖에서 대기하게 하고 회기 종료 후 결과 통지서만 문자 발송한다", "부모의 양육 방식을 일방적으로 비판하며 엄격한 책상 앉기 훈련만 지시한다", "치료사가 아동과 1:1로만 상호작용하며 부모의 개입을 원천 차단한다", "전문 학술 용어 위주의 이론 강의만 50분간 진행하고 실습은 생략한다"], "answerText": "부모와 함께 목표 설정 → 치료사의 시범(modeling) → 부모의 실제 적용(practice) → 구체적이고 긍정적인 피드백 및 성찰", "explanation": "근거기반 부모 코칭은 공동 계획, 치료사 모델링, 부모의 직접 실행 연습, 즉각적이고 건설적인 피드백, 일상 루틴 일반화 계획의 순환 구조로 이루어집니다.", "terms": [{"term": "Parent coaching", "desc": "부모 코칭. 주양육자가 일상생활 속에서 아동의 언어 발달을 촉진할 수 있도록 역량을 강화하는 가족 중심 중재 접근법입니다."}]}, {"id": 46, "round": 5, "period": "1교시", "subject": "언어발달장애", "subjNum": 21, "question": "중복·중증 장애 아동을 위한 AAC 중재에서 '핵심어휘(core vocabulary)' 중심 어휘판 구성의 장점으로 가장 옳은 것은?", "choices": ["전체 발화에서 80% 이상 반복 사용되는 대명사·동사·형용사 위주로 구성되어 다양한 상황과 문장 조합에 범용적으로 활용 가능하다", "특정 음식이나 장난감 이름 같은 구체 명사만으로 이루어져 사물-그림 1:1 매칭만 가능하다", "상황이 바뀔 때마다 전체 어휘판을 매번 새롭게 교체해야 한다", "완성된 통문장 버튼으로만 구성되어 어휘 조합 능력을 의도적으로 제한한다", "학령기 이후에만 적용 가능하며 학령전기 아동에게는 사용할 수 없다"], "answerText": "전체 발화에서 80% 이상 반복 사용되는 대명사·동사·형용사 위주로 구성되어 다양한 상황과 문장 조합에 범용적으로 활용 가능하다", "explanation": "핵심어휘(core vocabulary)는 상황을 초월해 고빈도로 사용되는 기능어·용언 중심으로, 적은 상징 수로도 다양한 의사소통 기능과 문장 생성이 가능합니다.", "terms": [{"term": "AAC", "desc": "Augmentative and Alternative Communication(보완대체의사소통). 구어 의사소통이 어려운 대상자의 의사소통을 보완·대체하는 체계입니다."}, {"term": "core vocabulary", "desc": "핵심어휘. 일상 대화의 약 80%를 차지하는 고빈도 범용 어휘군입니다."}]}, {"id": 47, "round": 5, "period": "1교시", "subject": "언어발달장애", "subjNum": 22, "question": "직접 선택(Direct selection)이 어려운 중증 지체·뇌병변 장애 아동에게 스캐닝(Scanning) 기법 기반 AAC를 적용할 때, 스캐닝 유형에 대한 설명으로 옳은 것은?", "choices": ["자동 스캐닝(Automatic scanning)은 기기가 일정 속도로 항목을 순차 이동하고 사용자가 원하는 항목에서 스위치 하나를 눌러 선택하는 방식이다", "단계적 스캐닝(Step scanning)은 사용자가 스위치를 누르지 않아도 기기가 무작위로 항목을 선택한다", "역스캐닝(Inverse scanning)은 스위치를 전혀 사용하지 않고 안구 응시만으로 작동한다", "행-열 스캐닝(Row-column scanning)은 어휘 개수가 3개 이하일 때만 사용하는 비효율적 방식이다", "직접 선택은 스캐닝보다 항상 속도가 느리고 인지적 부담이 크다"], "answerText": "자동 스캐닝(Automatic scanning)은 기기가 일정 속도로 항목을 순차 이동하고 사용자가 원하는 항목에서 스위치 하나를 눌러 선택하는 방식이다", "explanation": "자동 스캐닝은 한 개의 스위치만으로 작동 가능하며, 행-열 스캐닝은 많은 어휘판에서 선택 시간을 단축하기 위해 행을 먼저 선택한 뒤 해당 행 내의 열을 스캔하는 기법입니다.", "terms": [{"term": "Scanning", "desc": "스캐닝(주사 기법). 신체적 제약으로 직접 선택이 어려운 사용자가 시각·청각적으로 순차 제시되는 항목 중 원하는 위치에서 스위치를 작동해 선택하는 AAC 접근법입니다."}]}, {"id": 48, "round": 5, "period": "1교시", "subject": "언어발달장애", "subjNum": 23, "question": "학령기 아동의 추론적 읽기 이해(Inferential reading comprehension) 결함을 중재하기 위한 전략으로 가장 적절한 것은?", "choices": ["텍스트에 명시된 단서와 아동 자신의 배경지식(스키마)을 연결하여 인물의 동기, 숨겨진 원인, 다음 사건을 예측하는 '생각 말하기(Think-aloud)' 훈련을 실시한다", "본문에 그대로 적힌 단어를 찾아 밑줄 긋는 사실적 기억 확인 문제만 반복한다", "글의 내용을 이해하지 못해도 1분당 읽는 음절 수(읽기 속도)만 극대화한다", "접속사(그래서, 왜냐하면, 그러나)를 모두 삭제하여 문장 간 논리 단서를 없앤다", "이야기의 결말을 먼저 외우게 한 뒤 본문 읽기를 생략한다"], "answerText": "텍스트에 명시된 단서와 아동 자신의 배경지식(스키마)을 연결하여 인물의 동기, 숨겨진 원인, 다음 사건을 예측하는 '생각 말하기(Think-aloud)' 훈련을 실시한다", "explanation": "추론적 이해는 문장 간 응집성 파악과 배경지식 통합을 요구하므로, 교사/치료사가 독해 중 머릿속 추론 과정을 언어로 시연하는 Think-aloud 전략이 매우 효과적입니다.", "terms": [{"term": "Think-aloud", "desc": "생각 말하기 전략. 독자가 글을 읽으면서 예측, 연결, 추론, 이해 점검을 하는 인지 과정을 소리 내어 언어화하는 메타인지 독해 전략입니다."}]}, {"id": 49, "round": 5, "period": "1교시", "subject": "언어발달장애", "subjNum": 24, "question": "윌리엄스 증후군(Williams syndrome) 아동의 언어 및 인지 프로파일 특징으로 가장 적절한 것은?", "choices": ["유창한 구어와 풍부한 사회·정서적 표현력(화용적 친화성)을 보이나 시공간 구성 능력과 깊은 화용·추론적 이해 간에 괴리가 존재한다", "표현 구어가 완전히 결여되어 평생 무발화로 지내는 것이 특징이다", "시공간 블록 조립 능력은 천재적이나 문법형태소 산출이 불가능하다", "대인관계에 극심한 무관심을 보이며 음성 억양이 완전히 단조롭다", "고음역대 청력 소실로 인해 마찰음 산출이 전혀 불가능하다"], "answerText": "유창한 구어와 풍부한 사회·정서적 표현력(화용적 친화성)을 보이나 시공간 구성 능력과 깊은 화용·추론적 이해 간에 괴리가 존재한다", "explanation": "윌리엄스 증후군은 7번 염색체 미세결실로 발생하며, 심각한 시공간 인지 결함에 비해 상대적으로 유창하고 사교적인 구어 표현('칵테일 파티' 화법)이 두드러지나 실질적 대화 맥락 이해에는 한계가 있습니다.", "terms": [{"term": "Williams syndrome", "desc": "윌리엄스 증후군. 유창한 구어 표현과 사교적 태도에 비해 시공간 인지 및 심층적 이해 능력이 저하된 유전 증후군입니다."}]}, {"id": 50, "round": 5, "period": "1교시", "subject": "언어발달장애", "subjNum": 25, "question": "아동 학대 또는 방임 환경에 노출된 영유아에게서 가장 두드러지게 나타나는 언어 발달 취약 영역은?", "choices": ["사회·정서적 상호작용 경험 부족으로 인한 화용언어(감정 표현, 대화 상호성) 및 추상적·내적 상태 어휘의 현저한 지연", "조음기관의 선천적 해부학적 기형으로 인한 성문파열음 고착", "단순 어휘 암기력만 정상보다 월등히 높아지는 과잉어휘증", "음소 변별 능력이 과도하게 예민해지는 청각 과민증 단독 발현", "문법형태소 중 과거시제 선어말어미만 선택적으로 과잉 일반화됨"], "answerText": "사회·정서적 상호작용 경험 부족으로 인한 화용언어(감정 표현, 대화 상호성) 및 추상적·내적 상태 어휘의 현저한 지연", "explanation": "학대·방임 환경의 아동은 주양육자와의 반응적 대화와 정서적 조율이 결여되어 대인관계 중심의 화용언어와 감정·내면 상태를 나타내는 어휘 발달이 심각하게 지연됩니다.", "terms": [{"term": "내적 상태 어휘", "desc": "Internal state words. '기쁘다, 슬프다, 화나다, 생각하다, 믿다' 등 자신과 타인의 감정·인지 상태를 표상하는 어휘군입니다."}]}, {"id": 51, "round": 1, "period": "1교시", "subject": "유창성장애", "subjNum": 1, "question": "말더듬 성인 대상자에게 지연청각피드백(DAF)을 적용했을 때 비유창성이 즉각 감소하는 신경음성학적 기전으로 가장 적절한 것은?", "choices": ["외부 청각-운동 피드백 경로의 변조를 통한 발화 속도 조절 및 시간적 동기화 유도", "윤상갑상근의 즉각적 이완을 통한 성문하압의 영구적 제거", "우반구 브로카 상동영역의 과활성화를 억제하여 좌반구 언어 처리를 차단함", "말더듬에 대한 공포 조건화를 일시에 소거하는 인지재구조화", "설하뇌신경(CN XII)의 전도 속도를 가속화하여 조음 긴장도를 높임"], "answerText": "외부 청각-운동 피드백 경로의 변조를 통한 발화 속도 조절 및 시간적 동기화 유도", "explanation": "DAF는 화자의 음성을 수십~수백 ms 지연시켜 들려줌으로써 내부 예측 모델과 청각 피드백 간 불일치를 조정하고 발화 속도 감소 및 조음-발성 협응의 시간적 동기화를 유도합니다.", "terms": [{"term": "DAF", "desc": "Delayed Auditory Feedback(지연청각피드백). 화자의 음성을 미세하게 지연시켜 들려주어 유창성을 촉진하는 기법입니다."}, {"term": "성문하압", "desc": "Subglottal pressure. 성대 아래쪽 기관에 형성되는 공기 압력입니다."}]}, {"id": 52, "round": 1, "period": "1교시", "subject": "유창성장애", "subjNum": 2, "question": "말더듬 심화도 평가도구(SSI-4)에서 총점(Total Overall Score)을 산출하기 위해 합산하는 세 가지 평가 영역으로 옳은 것은?", "choices": ["말더듬 빈도(Frequency), 최장 막힘/반복 지속시간(Duration), 신체적 수반행동(Physical concomitants)", "조음 정확도(PCC), 최대발성시간(MPT), 비음도(Nasalance)", "평균발화길이(MLU), 어휘 다양도(NDW), 읽기 속도", "청각적 이해력, 따라말하기, 대면 이름대기 점수", "기초선 불안 척도, 우울 지수, 가족 지지율"], "answerText": "말더듬 빈도(Frequency), 최장 막힘/반복 지속시간(Duration), 신체적 수반행동(Physical concomitants)", "explanation": "SSI-4(Stuttering Severity Instrument-4)는 읽기 및 대화 과제의 ① 말더듬 음절 비율(빈도), ② 가장 긴 3개 비유창성 사건의 평균 지속시간, ③ 산만성 소리·안면 찡그림·머리 움직임·사지 움직임 등 신체적 수반행동 점수를 합산해 심화도를 판정합니다.", "terms": [{"term": "SSI-4", "desc": "Stuttering Severity Instrument-4(말더듬 심화도 검사 4판). 빈도, 지속시간, 신체적 수반행동을 종합하여 말더듬 중증도를 산출하는 표준화 검사입니다."}]}, {"id": 53, "round": 1, "period": "1교시", "subject": "유창성장애", "subjNum": 3, "question": "학령전기 아동의 정상적 비유창성(Normal Disfluency)과 초기 말더듬(Borderline/Beginning Stuttering)을 감별하는 핵심 행동 지표로 가장 옳은 것은?", "choices": ["단어 내 일부 음소·음절 반복(part-word repetition), 연장(prolongation), 막힘(block) 및 조음·후두의 신체적 긴장 동반 여부", "문장 전체 수정(revision)이나 어절 간 간투사('어, 음')의 간헐적 출현", "구(phrase) 반복이 한 번에 1~2회 여유로운 속도로 나타나는 양상", "발화 내용을 생각하며 문장 중간에 자연스럽게 쉬는 쉼(pause)", "말더듬에 대한 좌절감이나 긴장 없이 편안하게 대화를 이어가는 태도"], "answerText": "단어 내 일부 음소·음절 반복(part-word repetition), 연장(prolongation), 막힘(block) 및 조음·후두의 신체적 긴장 동반 여부", "explanation": "정상적 비유창성은 구 반복, 간투사, 문장 수정 위주이며 긴장이 없는 반면, 초기 말더듬은 1음절/단어 내 음소·음절 반복(3회 이상 반복 단위), 소리 연장, 기류 막힘 및 부수적 신체 긴장이 특징입니다.", "terms": [{"term": "prolongation", "desc": "연장. 특정 음소(주로 마찰음·모음 등 지속음)의 소리가 비정상적으로 길게 늘어지는 말더듬 핵심 행동입니다."}]}, {"id": 54, "round": 1, "period": "1교시", "subject": "유창성장애", "subjNum": 4, "question": "혈액형(Bloodstein)의 말더듬 발달 4단계 중 '제4단계(가장 진행된 단계)'에서 나타나는 전형적인 특징은?", "choices": ["말더듬에 대한 예기 공포(anticipatory fear)가 극대화되어 특정 단어나 말하기 상황을 체계적으로 회피하고 대치어를 사용한다", "학령전기에 주로 나타나며 흥분했을 때만 간헐적으로 단어 첫머리를 반복한다", "말더듬이 만성화되었으나 화자 본인은 자신의 비유창성을 전혀 인식하지 못한다", "발화 상황이나 청자와 무관하게 항상 동일한 빈도로만 비유창성이 나타난다", "이차적 투쟁 행동과 회피 반응이 완전히 소멸되어 자연 회복 직전에 이른다"], "answerText": "말더듬에 대한 예기 공포(anticipatory fear)가 극대화되어 특정 단어나 말하기 상황을 체계적으로 회피하고 대치어를 사용한다", "explanation": "Bloodstein 4단계는 주로 청소년기 이후 성인기에 나타나며, 단어·상황에 대한 공포, 단어 대치(circumlocution/word substitution), 말하기 회피 및 뚜렷한 이차적 신체 투쟁 행동이 고착화된 단계입니다.", "terms": [{"term": "anticipatory fear", "desc": "예기 공포. 말을 시작하기 전부터 특정 음소나 단어, 상황에서 말을 더듬을 것이라는 두려움과 긴장을 미리 경험하는 현상입니다."}]}, {"id": 55, "round": 1, "period": "1교시", "subject": "유창성장애", "subjNum": 5, "question": "말더듬의 원인을 설명하는 '요구-용량 모델(Demands and Capacities Model, DCM)'에 입각한 초기 아동 말더듬 중재의 기본 원리는?", "choices": ["아동의 유창성 산출 용량(capacities)을 초과하는 내·외적 환경 요구(demands: 빠른 말속도, 복잡한 질문, 끼어들기 등)를 낮추어 균형을 맞춘다", "아동의 인지·언어적 용량과 무관하게 고난도 문법 구조 산출 요구를 극대화한다", "부모에게 아동이 말을 더듬을 때마다 즉시 지적하고 처음부터 다시 말하게 지시한다", "아동의 유창성 용량을 키우기 위해 매일 2시간씩 성인용 말더듬 수정 기법을 훈련시킨다", "환경적 요인은 말더듬과 무관하므로 가정 내 의사소통 속도 조절은 배제한다"], "answerText": "아동의 유창성 산출 용량(capacities)을 초과하는 내·외적 환경 요구(demands: 빠른 말속도, 복잡한 질문, 끼어들기 등)를 낮추어 균형을 맞춘다", "explanation": "요구-용량 모델(Starkweather)은 유창한 말 산출에 필요한 아동의 내적 용량(운동·언어·사회정서·인지)보다 환경적·내적 요구가 클 때 말더듬이 발생한다고 보며, 환경 요구 감소와 용량 증진을 통해 유창성을 회복시킵니다.", "terms": [{"term": "DCM", "desc": "Demands and Capacities Model(요구-용량 모델). 아동의 유창성 능력(용량)과 내·외적 의사소통 압력(요구) 간의 불균형으로 말더듬 발생을 설명하는 이론입니다."}]}, {"id": 56, "round": 2, "period": "1교시", "subject": "유창성장애", "subjNum": 6, "question": "취학 전 아동의 말더듬 평가에서 간접치료보다 적극적인 직접 개입을 즉각 권고해야 하는 위험 요인 조합으로 가장 적절한 것은?", "choices": ["직계가족 중 지속성 말더듬 가족력, 발병 후 12개월 이상 경과, 단어 내 반복 및 연장·막힘 비율 증가", "단어 전체 반복 위주의 비유창성, 발병 후 2개월 경과, 여아이며 언어발달 수준이 평균 이상", "구 반복과 간투사 위주 산출, 이차적 신체 긴장 전무, 자연 회복 가족력 보유", "흥분했을 때만 간헐적으로 나타나는 문장 수정, 조음 능력이 또래 상위권", "발병 시기가 만 2세 6개월이며 최근 3개월간 비유창성 빈도가 점진적으로 감소"], "answerText": "직계가족 중 지속성 말더듬 가족력, 발병 후 12개월 이상 경과, 단어 내 반복 및 연장·막힘 비율 증가", "explanation": "지속성 말더듬 가족력, 12~18개월 이상 지속 기간, 남아, 그리고 연장·막힘 등 긴장성 핵심 행동의 증가는 만성화 위험이 높은 지표입니다.", "terms": [{"term": "Lidcombe Program", "desc": "리드콤 프로그램. 학령전기 말더듬 아동을 대상으로 부모가 일상에서 유창한 발화에 긍정적 수반자극을 제공하는 프로그램입니다."}]}, {"id": 57, "round": 2, "period": "1교시", "subject": "유창성장애", "subjNum": 7, "question": "리드콤 프로그램(Lidcombe Program)의 1단계(Stage 1)에서 부모가 일상 대화 중 아동에게 제공하는 '언어적 수반자극(verbal contingencies)'의 올바른 비율과 원칙은?", "choices": ["유창한 발화에 대한 칭찬·인정(praise/acknowledgement)을 모호한 말더듬 발화에 대한 수정 요청보다 훨씬 높은 비율(최소 5:1 이상)로 제공한다", "아동이 말을 더듬을 때마다 즉각적으로 엄격하게 야단을 쳐서 비유창성을 처벌한다", "유창한 발화에는 아무런 반응을 보이지 않고 오직 막힘이 나타날 때만 개입한다", "1단계부터 매주 1회만 치료실에 방문하고 가정에서의 매일 연습 시간은 생략한다", "아동의 말더듬 빈도가 50% 이하로 떨어지면 즉시 모든 수반자극을 중단한다"], "answerText": "유창한 발화에 대한 칭찬·인정(praise/acknowledgement)을 모호한 말더듬 발화에 대한 수정 요청보다 훨씬 높은 비율(최소 5:1 이상)로 제공한다", "explanation": "리드콤 프로그램은 긍정적 강화를 핵심으로 하며, 유창한 발화에 대한 칭찬과 자기평가가 비유창한 발화에 대한 부드러운 수정 요청보다 압도적으로 많이(5:1 이상) 제공되어야 합니다.", "terms": [{"term": "verbal contingencies", "desc": "언어적 수반자극. 리드콤 프로그램에서 부모가 아동의 유창한 발화(칭찬, 인정)와 비유창한 발화(인식, 재시도 요청)에 대해 제공하는 즉각적 언어 피드백입니다."}]}, {"id": 58, "round": 2, "period": "1교시", "subject": "유창성장애", "subjNum": 8, "question": "말더듬 성인의 OASES(Overall Assessment of the Speaker's Experience of Stuttering) 평가 도구가 측정하고자 하는 핵심 영역은?", "choices": ["말더듬에 대한 전반적 정보, 화자의 정서적·인지적 반응, 일상 의사소통의 어려움, 전반적 삶의 질에 미치는 영향", "100음절당 비유창한 음절의 정확한 백분율(%SS)", "성대 점막파동의 위상 대칭성과 성문 폐쇄 지수", "구강 조음기관의 교대운동속도(DDK)와 최대발성시간", "청각적 단어 재인 역치와 어음 명료도 점수"], "answerText": "말더듬에 대한 전반적 정보, 화자의 정서적·인지적 반응, 일상 의사소통의 어려움, 전반적 삶의 질에 미치는 영향", "explanation": "WHO의 국제기능장애건강분류(ICF) 모델에 기반한 OASES는 겉으로 드러나는 비유창성 빈도뿐 아니라 말더듬이 화자의 내면적 반응, 사회적 참여 제한, 삶의 질(QoL)에 미치는 다차원적 영향을 평가합니다.", "terms": [{"term": "OASES", "desc": "말더듬 화자의 전반적 경험 평가 도구. 말더듬이 화자의 정서·인지 반응, 의사소통 환경, 삶의 질에 미치는 영향을 평가하는 자기보고식 척도입니다."}]}, {"id": 59, "round": 2, "period": "1교시", "subject": "유창성장애", "subjNum": 9, "question": "유창성 완성법(Fluency Shaping)에서 발성 시작 시 성대의 과도한 내전 충돌을 줄이기 위해 훈련하는 '부드러운 시작(Easy onset)'의 정확한 실행 방법은?", "choices": ["숨을 편안히 들이마신 후 호기 기류를 먼저 살짝 내보내면서 성대를 부드럽게 접촉시켜 낮은 강도에서 점진적으로 음량을 높이며 발성을 시작한다", "성문을 단단히 닫아 성문하압을 최대로 높인 뒤 폭발적으로 첫 음절을 발성한다", "숨을 끝까지 다 내뱉은 잔기량 상태에서 쥐어짜듯 발성을 시작한다", "모든 모음을 생략하고 자음만을 강하게 파열시켜 단어 경계를 명확히 한다", "목에 최대한 힘을 주어 후두를 상방으로 고정한 채 고음으로 발성을 시작한다"], "answerText": "숨을 편안히 들이마신 후 호기 기류를 먼저 살짝 내보내면서 성대를 부드럽게 접촉시켜 낮은 강도에서 점진적으로 음량을 높이며 발성을 시작한다", "explanation": "Easy onset은 성문 파열(hard glottal attack)을 예방하기 위해 기류 유출과 부드러운 성대 접촉을 조화시켜 발화 개시 시의 후두 긴장과 막힘(block)을 해소하는 기법입니다.", "terms": [{"term": "hard glottal attack", "desc": "성문 파열 발성. 성대를 강하게 닫아 압력을 축적한 뒤 터뜨리듯 발성을 시작하는 과긴장 발성 패턴으로 말더듬 막힘과 성대 손상을 유발합니다."}]}, {"id": 60, "round": 2, "period": "1교시", "subject": "유창성장애", "subjNum": 10, "question": "이중과제 패러다임(Dual-task paradigm)을 활용한 말더듬 연구에서 말더듬 성인이 언어 과제와 운동·주의 과제를 동시에 수행할 때 관찰되는 특징은?", "choices": ["말 산출의 자동화(automatization) 수준이 낮아 주의 자원(attentional resources)이 분산되면 유창성과 운동 수행력이 동시에 저하된다", "주의가 분산될수록 말더듬 빈도가 항상 0%로 감소한다", "언어 처리와 운동 제어는 완전히 독립적이어서 간섭 효과가 전혀 나타나지 않는다", "고난도 구문 산출 과제를 추가해도 발화 속도와 유창성에는 아무런 변화가 없다", "비말더듬 성인보다 언어적 작업기억 용량이 2배 이상 크게 측정된다"], "answerText": "말 산출의 자동화(automatization) 수준이 낮아 주의 자원(attentional resources)이 분산되면 유창성과 운동 수행력이 동시에 저하된다", "explanation": "말더듬 화자는 말 운동 계획의 자동화 효율이 떨어져 외부 주의 자원에 더 많이 의존하므로, 동시에 다른 인지·운동 과제를 수행할 때 말 유창성 또는 부가 과제 수행이 저하되는 경향을 보입니다.", "terms": [{"term": "automatization", "desc": "자동화. 반복 연습을 통해 의식적 주의 자원을 거의 소모하지 않고도 빠르고 정확하게 운동이나 인지 처리를 수행하게 되는 과정입니다."}]}, {"id": 61, "round": 3, "period": "1교시", "subject": "유창성장애", "subjNum": 11, "question": "'말더듬 수정법(Stuttering Modification, Van Riper)'과 '유창성 완성법(Fluency Shaping)'의 차이를 가장 정확하게 설명한 것은?", "choices": ["말더듬 수정법은 말더듬에 대한 두려움과 회피를 줄이고 덜 긴장된 형태로 '쉽게 더듬기'를 목표로 한다", "유창성 완성법은 비유창성 순간에 취소와 바운싱 기법을 적용해 긴장을 푼다", "말더듬 수정법은 발화 전체의 호흡·발성·조음 패턴을 재훈련하여 100% 유창한 발화만을 허용한다", "유창성 완성법은 둔감화를 최우선 단계로 두고 기법 훈련을 배제한다", "두 접근법 모두 성인 말더듬 환자에게는 적용하지 않는다"], "answerText": "말더듬 수정법은 말더듬에 대한 두려움과 회피를 줄이고 덜 긴장된 형태로 '쉽게 더듬기'를 목표로 한다", "explanation": "말더듬 수정법은 말더듬 공포 감소와 말더듬 순간의 긴장 완화(취소, 당겨내기, 준비갖춤)를 통해 통제된 방식으로 쉽게 더듬도록 돕는 접근법입니다.", "terms": [{"term": "cancellation", "desc": "취소 기법. 말더듬이 발생한 단어를 끝까지 말한 뒤 잠시 멈추고 이완 후 더 부드럽게 다시 산출하는 기법입니다."}]}, {"id": 62, "round": 3, "period": "1교시", "subject": "유창성장애", "subjNum": 12, "question": "Van Riper의 말더듬 수정법(MIDVAS) 중 '수정(Modification)' 단계에서 사용하는 세 가지 핵심 기법이 바르게 짝지어진 것은?", "choices": ["취소(Cancellation), 당겨내기(Pull-out), 준비갖춤(Preparatory set)", "둔감화(Desensitization), 자기 노출(Self-disclosure), 인지재구조화", "지연청각피드백(DAF), 주파수변조피드백(FAF), 차폐소음(Masking)", "부드러운 시작(Easy onset), 연속 발성(Continuous phonation), 속도 연장", "시간지연(Time delay), 환경 통제, 요구-용량 조절"], "answerText": "취소(Cancellation), 당겨내기(Pull-out), 준비갖춤(Preparatory set)", "explanation": "수정 단계의 3대 기법은 ① 취소(말더듬 완료 후 멈춤 뒤 재시도), ② 당겨내기(말더듬고 있는 도중에 긴장을 풀어 부드럽게 빠져나오기), ③ 준비갖춤(말더듬이 예상되는 단어 시작 전에 미리 조음기관을 이완해 부드럽게 진입하기)입니다.", "terms": [{"term": "Pull-out", "desc": "당겨내기. 말더듬(막힘이나 반복)이 진행 중인 순간에 발화를 중단하지 않고 의식적으로 긴장을 이완시켜 부드럽게 단어를 마무리하는 기법입니다."}, {"term": "Preparatory set", "desc": "준비갖춤. 말더듬이 예기되는 단어를 시작하기 직전에 조음기관의 긴장을 풀고 부드러운 움직임으로 발화를 개시하는 사전 통제 기법입니다."}]}, {"id": 63, "round": 3, "period": "1교시", "subject": "유창성장애", "subjNum": 13, "question": "합창 읽기(Choral reading) 조건에서 말더듬 화자의 비유창성이 즉각적으로 현저히 감소하는 현상을 설명하는 신경인지적 가설로 가장 타당한 것은?", "choices": ["다른 화자의 외부 음성 신호가 내부 예측(feedforward) 모델의 시간적 기준점 역할을 하여 청각-운동 통합을 안정화시킨다", "합창 읽기 시에는 성대가 진동하지 않고 속삭임 발성만 이루어지기 때문이다", "청각 피질이 완전히 비활성화되어 자신의 목소리를 전혀 듣지 못하게 되기 때문이다", "합창 읽기 중에는 호흡을 멈춘 상태로 발화하므로 성문하압이 0이 된다", "뇌량(corpus callosum)의 신경 전도가 차단되어 우반구 기능이 정지한다"], "answerText": "다른 화자의 외부 음성 신호가 내부 예측(feedforward) 모델의 시간적 기준점 역할을 하여 청각-운동 통합을 안정화시킨다", "explanation": "합창 읽기에서는 동반 화자의 말소리가 외부 페이서(external pacer) 및 안정적 청각 참조 신호로 작용하여 내부 운동 예측과 감각 피드백 간의 시간적 오류를 보완해 줍니다.", "terms": [{"term": "Choral reading", "desc": "합창 읽기. 다른 사람과 동시에 같은 글을 소리 내어 읽는 조건으로, 말더듬 화자에게 즉각적인 유창성 증진 효과(choral effect)를 유발합니다."}]}, {"id": 64, "round": 3, "period": "1교시", "subject": "유창성장애", "subjNum": 14, "question": "학령기 말더듬 아동 치료에서 '인지행동치료(CBT)' 요소를 통합하는 주된 임상적 목적은?", "choices": ["말더듬과 관련된 부정적 자동 사고(예: '사람들이 나를 바보로 볼 거야'), 사회적 불안, 회피 행동을 탐색하고 합리적 대안 사고로 재구조화하기 위해", "조음기관의 근력을 강화하여 음소 대치 오류를 교정하기 위해", "성대 점막의 결절을 비수술적으로 제거하기 위해", "비단어 따라말하기 음운 작업기억 용량을 확장하기 위해", "구개범장근의 수축 속도를 높여 과비음을 줄이기 위해"], "answerText": "말더듬과 관련된 부정적 자동 사고(예: '사람들이 나를 바보로 볼 거야'), 사회적 불안, 회피 행동을 탐색하고 합리적 대안 사고로 재구조화하기 위해", "explanation": "학령기 이후에는 말더듬 경험이 누적되면서 부정적 신념, 수치심, 말하기 회피 및 사회불안이 심화되므로, 유창성 기법과 함께 CBT(인지재구조화, 노출 훈련)를 통합해야 장기적 유지가 가능합니다.", "terms": [{"term": "CBT", "desc": "Cognitive Behavioral Therapy(인지행동치료). 부적응적 인지(사고 패턴)와 회피 행동을 수정하여 정서적 고통과 기능 저하를 개선하는 심리·행동 치료법입니다."}]}, {"id": 65, "round": 3, "period": "1교시", "subject": "유창성장애", "subjNum": 15, "question": "말더듬 평가 시 읽기 과제와 대화 과제의 비유창성 빈도를 비교할 때 고려해야 할 임상적 해석으로 옳은 것은?", "choices": ["읽기 과제는 어휘 선택과 구문 구성의 인지적 부담이 배제되는 반면, 대화 과제는 언어 계획 부담과 대인관계 압력이 더해져 비유창성 양상이 달라질 수 있다", "읽기 과제와 대화 과제의 말더듬 빈도는 모든 화자에게서 항상 100% 일치한다", "읽기 과제에서 말더듬이 없으면 대화 과제에서도 절대 말더듬이 나타나지 않는다", "대화 과제에서는 어휘 인출 부담이 전혀 없으므로 항상 읽기보다 유창하다", "읽기 과제는 성인에게만 실시 가능하고 초등학생에게는 절대 사용할 수 없다"], "answerText": "읽기 과제는 어휘 선택과 구문 구성의 인지적 부담이 배제되는 반면, 대화 과제는 언어 계획 부담과 대인관계 압력이 더해져 비유창성 양상이 달라질 수 있다", "explanation": "대화 발화는 실시간으로 개념화, 어휘 인출, 구문 구성 및 청자 반응을 동시에 처리해야 하므로 읽기 과제와 비유창성 빈도 및 발생 위치가 다르게 나타날 수 있어 두 과제를 모두 평가해야 합니다.", "terms": [{"term": "%SS", "desc": "Percentage of Stuttered Syllables(말더듬 음절 비율). 전체 산출 음절 수 대비 말더듬이 발생한 음절 수의 백분율(%)로 유창성 평가의 표준 지표입니다."}]}, {"id": 66, "round": 4, "period": "1교시", "subject": "유창성장애", "subjNum": 16, "question": "신경학적 말더듬(Neurogenic stuttering)과 발달성 말더듬을 감별할 때 신경학적 말더듬의 전형적인 임상 특징은?", "choices": ["성인기 뇌손상 이후 갑자기 발병하며, 내용어뿐 아니라 기능어 및 어절 말미에서도 비유창성이 빈번히 나타난다", "유아기에 점진적으로 시작되며 합창 읽기 시 유창성이 100% 회복된다", "적응 효과(adaptation effect)가 뚜렷하여 반복 낭독할수록 비유창성이 급감한다", "말하기 공포와 회피 반응이 비유창성보다 수년 먼저 선행한다", "짧은 1음절 기능어에서는 비유창성이 전혀 발생하지 않는다"], "answerText": "성인기 뇌손상 이후 갑자기 발병하며, 내용어뿐 아니라 기능어 및 어절 말미에서도 비유창성이 빈번히 나타난다", "explanation": "신경학적 말더듬은 뇌졸중·TBI 등 후천적 뇌손상 후 발생하며, 어두·내용어 편중이 적고 적응 효과가 미미하며 불안·회피가 상대적으로 적습니다.", "terms": [{"term": "adaptation effect", "desc": "적응 효과. 동일 문단을 반복 낭독할 때 말더듬 빈도가 점차 줄어드는 현상으로 발달성 말더듬의 특징입니다."}]}, {"id": 67, "round": 4, "period": "1교시", "subject": "유창성장애", "subjNum": 17, "question": "학령전기 아동의 말더듬 평가에서 '일관성 효과(Consistency effect)'에 대한 설명으로 옳은 것은?", "choices": ["동일한 문단을 여러 번 반복해서 읽을 때 이전 낭독에서 말을 더듬었던 동일한 단어나 위치에서 다시 말을 더듬는 경향이다", "장소와 청자가 바뀌어도 매분 똑같은 횟수로 말을 더듬는 현상이다", "치료 종결 후 5년이 지나도 발화 속도가 변하지 않는 현상이다", "첫 번째 낭독보다 다섯 번째 낭독에서 말더듬 빈도가 3배 증가하는 현상이다", "부모와 아동이 동시에 똑같은 단어를 반복하는 반향어 현상이다"], "answerText": "동일한 문단을 여러 번 반복해서 읽을 때 이전 낭독에서 말을 더듬었던 동일한 단어나 위치에서 다시 말을 더듬는 경향이다", "explanation": "일관성 효과(Consistency effect)는 반복 낭독 시 동일한 어휘나 음운·구문적 난이도가 높은 위치에서 비유창성이 재발하는 현상으로, 말더듬이 무작위가 아니라 특정 언어·운동적 요인과 연관됨을 보여줍니다.", "terms": [{"term": "Consistency effect", "desc": "일관성 효과. 같은 글을 반복 낭독할 때 이전에 비유창성이 나타났던 동일한 단어나 구문 위치에서 다시 비유창성이 발생하는 경향입니다."}]}, {"id": 68, "round": 4, "period": "1교시", "subject": "유창성장애", "subjNum": 18, "question": "말더듬 치료의 장기적 유지(Maintenance) 및 재발(Relapse) 방지를 위한 자가관리(Self-management) 전략으로 가장 적절한 것은?", "choices": ["일상생활 속 다양한 말하기 상황을 난이도 위계에 따라 계획적으로 경험하고, 스스로 유창성 목표와 인지적 대처 전략을 모니터링한다", "치료실 내에서만 유창성을 유지하고 실생활의 어려운 말하기 상황은 평생 피하도록 한다", "재발 징후가 보이면 즉시 모든 사회적 대화를 중단하고 침묵을 지킨다", "치료 종결 후에는 자가 모니터링 기록을 완전히 폐기하여 말더듬을 잊도록 한다", "가족에게 화자가 말을 더듬을 때마다 대신 말을 끝맺어 주도록 교육한다"], "answerText": "일상생활 속 다양한 말하기 상황을 난이도 위계에 따라 계획적으로 경험하고, 스스로 유창성 목표와 인지적 대처 전략을 모니터링한다", "explanation": "말더듬은 재발 위험이 높으므로 치료 후반부에는 다양한 실제 환경으로의 일반화(transfer)와 화자 스스로의 목표 설정·자가 모니터링·대처 계획 수립이 필수적입니다.", "terms": [{"term": "transfer", "desc": "일반화(전이). 치료실이라는 통제된 환경에서 습득한 유창성 기술과 태도를 가정, 학교, 직장 등 실제 일상생활 상황으로 확장 적용하는 단계입니다."}]}, {"id": 69, "round": 4, "period": "1교시", "subject": "유창성장애", "subjNum": 19, "question": "캠퍼다운 프로그램(Camperdown Program)의 핵심 구성 요소와 주요 적용 대상은?", "choices": ["성인 및 청소년 말더듬 화자를 대상으로 비디오 모델링을 통해 익힌 '연장된 발화(prolonged speech)' 패턴을 자연스러운 말소리로 조형해 나가는 프로그램", "생후 12개월 영아의 옹알이를 촉진하는 부모-영아 놀이 프로그램", "뇌졸중 후 실어증 환자의 이름대기를 훈련하는 컴퓨터 기반 프로그램", "성대 결절 환자의 후두 마사지와 수분 섭취를 관리하는 음성 프로그램", "구개열 아동의 보상조음을 교정하는 조음 훈련 프로그램"], "answerText": "성인 및 청소년 말더듬 화자를 대상으로 비디오 모델링을 통해 익힌 '연장된 발화(prolonged speech)' 패턴을 자연스러운 말소리로 조형해 나가는 프로그램", "explanation": "캠퍼다운 프로그램은 성인·청소년 말더듬 화자가 치료사의 모델링(연장 발화)을 모방한 뒤, 비유창성 점수와 자연스러움 점수를 스스로 평가하며 점차 일상적인 자연스러운 속도로 전환하는 프로그램입니다.", "terms": [{"term": "Camperdown Program", "desc": "캠퍼다운 프로그램. 성인·청소년 말더듬을 대상으로 연장 발화(prolonged speech)와 자기평가를 결합해 자연스러운 유창성을 확립하는 프로그램입니다."}]}, {"id": 70, "round": 4, "period": "1교시", "subject": "유창성장애", "subjNum": 20, "question": "말더듬 화자의 발화 중 나타나는 '이차 행동(Secondary behaviors)'을 도피 행동(escape behaviors)과 회피 행동(avoidance behaviors)으로 구분할 때, '도피 행동'에 해당하는 것은?", "choices": ["말더듬(막힘)이 이미 발생한 순간 그 막힘에서 빠져나오기 위해 눈을 깜빡이거나 머리를 흔들고 책상을 치는 동작", "말더듬이 발생할 것 같은 단어를 미리 피하기 위해 다른 동의어로 바꾸어 말하는 행동", "전화 통화나 발표 상황을 미리 거절하고 참여하지 않는 행동", "말을 시작하기 전에 '음, 그러니까' 같은 시작구(starters)를 습관적으로 붙이는 행동", "발표 순서를 뒤로 미루기 위해 화장실에 가는 행동"], "answerText": "말더듬(막힘)이 이미 발생한 순간 그 막힘에서 빠져나오기 위해 눈을 깜빡이거나 머리를 흔들고 책상을 치는 동작", "explanation": "도피 행동(escape)은 이미 시작된 비유창성(막힘·연장)을 끝내기 위해 나타나는 신체적 투쟁 동작(눈 깜빡임, 고개 끄덕임, 주먹 쥐기)이며, 회피 행동(avoidance)은 비유창성이 일어나기 전에 미리 단어·상황을 피하는 행동입니다.", "terms": [{"term": "escape behaviors", "desc": "도피 행동. 이미 발생한 말더듬(막힘 등)에서 벗어나기 위해 화자가 학습하게 되는 부수적 신체 움직임이나 투쟁 행동입니다."}]}, {"id": 71, "round": 5, "period": "1교시", "subject": "유창성장애", "subjNum": 21, "question": "속화(Cluttering)와 말더듬(Stuttering)의 감별 특징을 비교한 설명으로 가장 옳은 것은?", "choices": ["속화 화자는 자신의 비유창성에 대한 인식이 낮고, 주의를 기울여 천천히 말하도록 지시하면 말 명료도와 유창성이 즉각 개선된다", "속화 화자는 발표 상황에서 긴장할수록 증상이 극심해지고 가족 앞에서는 완전히 사라진다", "말더듬 화자는 음절 생략과 과도한 동시조음으로 말 속도가 비정상적으로 빠르다", "속화는 후두 근육의 심한 긴장과 안면 경련 같은 이차적 투쟁 행동이 핵심 기준이다", "말더듬은 읽기 해독 결함과 필수 동반되나 속화는 언어 문제가 전혀 동반되지 않는다"], "answerText": "속화 화자는 자신의 비유창성에 대한 인식이 낮고, 주의를 기울여 천천히 말하도록 지시하면 말 명료도와 유창성이 즉각 개선된다", "explanation": "속화는 빠른 발화 속도, 음절 축약·생략, 낮은 병식이 특징이며 주의를 환기시켜 천천히 말하게 하면 일시적으로 크게 호전됩니다.", "terms": [{"term": "Cluttering", "desc": "속화. 빠르고 불규칙한 말 속도, 음절 탈락, 비문법적 문장 구성으로 명료도가 저하되는 유창성장애입니다."}]}, {"id": 72, "round": 5, "period": "1교시", "subject": "유창성장애", "subjNum": 22, "question": "속화(Cluttering)의 평가 및 진단에서 핵심적으로 확인해야 할 임상 지표(Predictive Cluttering Inventory 등)에 포함되지 않는 것은?", "choices": ["극심한 발화 공포와 단어 회피로 인한 10초 이상의 성문 폐쇄 막힘(silent block)", "비정상적으로 빠르거나 불규칙한 조음 속도(tachylalia)", "다음절어에서의 음절 탈락(syllable deletion) 및 과도한 동시조음", "문장 수정(revision)과 간투사 등 정상적 유형의 비유창성 과다 출현", "자신의 말 명료도 저하 및 빠른 속도에 대한 낮은 자기 인식(병식 부족)"], "answerText": "극심한 발화 공포와 단어 회피로 인한 10초 이상의 성문 폐쇄 막힘(silent block)", "explanation": "심한 발화 공포, 회피, 긴장성 성문 막힘은 전형적인 말더듬(Stuttering)의 특징이며, 속화는 빠른 속도·음절 생략·운율 단조로움·낮은 병식이 주된 특징입니다.", "terms": [{"term": "tachylalia", "desc": "속어증(빠른 말속도). 비정상적으로 빠른 발화 속도를 가리키는 용어로 속화의 핵심 증상입니다."}]}, {"id": 73, "round": 5, "period": "1교시", "subject": "유창성장애", "subjNum": 23, "question": "말더듬 성인의 뇌 영상(fMRI/PET) 연구에서 일관되게 보고되는 신경학적 활성 패턴 특징으로 가장 적절한 것은?", "choices": ["발화 산출 시 우반구 전두엽 및 운동영역의 과활성화와 좌반구 청각 피질(측두엽) 활성 저하가 관찰된다", "좌반구 베르니케 영역의 크기가 비말더듬인보다 3배 이상 비대해져 있다", "소뇌와 기저핵의 신경 활동이 발화 중 완전히 정지된다", "뇌량(corpus callosum)의 백질 연결성이 모든 영역에서 과도하게 증가해 있다", "후두엽 시각 피질의 혈류량이 발화 중 500% 급증한다"], "answerText": "발화 산출 시 우반구 전두엽 및 운동영역의 과활성화와 좌반구 청각 피질(측두엽) 활성 저하가 관찰된다", "explanation": "신경영상 연구에 따르면 말더듬 화자는 좌반구 청각-운동 통합 경로의 백질 연결성 약화를 보상하기 위해 우반구 전두엽·운동영역이 과활성화되는 경향을 보입니다.", "terms": [{"term": "청각-운동 통합", "desc": "Auditory-motor integration. 자신의 발화 소리를 청각 피질에서 모니터링하고 운동 피질의 말 산출 명령을 실시간 조정하는 신경 회로 기능입니다."}]}, {"id": 74, "round": 5, "period": "1교시", "subject": "유창성장애", "subjNum": 24, "question": "유창성장애 아동의 학교 기반 중재에서 교실 내 환경 조정을 위해 언어재활사가 담임교사에게 제공할 수 있는 가장 적절한 자문 내용은?", "choices": ["아동이 발표할 때 말을 끝맺을 때까지 충분한 시간을 기다려 주고, 말을 끊거나 대신 단어를 채워주지 않으며, 발화 방식이 아닌 내용에 반응한다", "아동이 말을 더듬으면 교실 앞에서 즉시 '천천히 다시 말해 봐'라고 공개 교정한다", "음독 발표 시간마다 해당 아동의 차례는 항상 제외하여 말할 기회를 원천 차단한다", "아동에게 질문할 때 2초 안에 대답하지 못하면 즉시 다른 학생에게 기회를 넘긴다", "말더듬 빈도를 줄이기 위해 교실 내에서는 필담으로만 의사소통하게 한다"], "answerText": "아동이 발표할 때 말을 끝맺을 때까지 충분한 시간을 기다려 주고, 말을 끊거나 대신 단어를 채워주지 않으며, 발화 방식이 아닌 내용에 반응한다", "explanation": "교실 환경에서는 시간적 압박을 줄이고(기다려 주기), 말을 가로채지 않으며, 공개적 지적이나 발표 배제 대신 지지적이고 수용적인 의사소통 분위기를 조성하는 것이 핵심입니다.", "terms": [{"term": "발표 배제 금지", "desc": "말더듬 아동을 보호한다는 이유로 발표 기회를 박탈하면 오히려 말하기에 대한 두려움과 회피(bloodstein 4단계)를 심화시킬 수 있습니다."}]}, {"id": 75, "round": 5, "period": "1교시", "subject": "유창성장애", "subjNum": 25, "question": "말더듬 치료 프로그램의 효과를 검증할 때 '음절당 말더듬 비율(%SS)'과 함께 '발화 자연스러움 평정 척도(Speech Naturalness Rating Scale)'를 반드시 병행 측정해야 하는 이유는?", "choices": ["유창성 완성 기법 적용 후 비유창성 빈도는 줄었으나 말속도가 지나치게 느리거나 억양이 기계적이고 부자연스러워지는 부작용을 점검하기 위해", "비유창성 빈도가 높을수록 자연스러움 점수가 항상 최고점으로 산출되기 때문에", "자연스러움 척도가 100%이면 %SS 측정을 법적으로 면제받을 수 있기 때문에", "환자의 지능지수와 청력 역치를 간접적으로 환산하기 위해", "성대 결절의 크기를 밀리미터 단위로 추정하기 위해"], "answerText": "유창성 완성 기법 적용 후 비유창성 빈도는 줄었으나 말속도가 지나치게 느리거나 억양이 기계적이고 부자연스러워지는 부작용을 점검하기 위해", "explanation": "유창성 완성법(연장 발화 등)은 말더듬을 없애는 데 효과적이지만 자칫 로봇처럼 단조롭고 부자연스러운 말투가 될 수 있으므로, 9점 척도 등의 자연스러움 평가를 함께 실시해야 합니다.", "terms": [{"term": "Speech Naturalness", "desc": "발화 자연스러움. 청자가 듣기에 화자의 말 속도, 억양, 리듬이 얼마나 자연스럽게 들리는지를 1(매우 자연스러움)~9(매우 부자연스러움) 척도로 평가하는 지표입니다."}]}, {"id": 76, "round": 1, "period": "2교시", "subject": "음성장애", "subjNum": 1, "question": "성대 결절(vocal nodules)과 성대 폴립(vocal polyp)을 감별 진단하기 위한 후두스트로보스코피 및 임상 소견 비교로 옳은 것은?", "choices": ["성대 결절은 주로 양측성으로 막성 성대 전·중 1/3 경계에 대칭적으로 발생하며 음성치료 예후가 좋다", "성대 폴립은 양측 대칭성 병변이 90% 이상이며 만성적 음성 오남용에 의해서만 발생한다", "성대 결절은 점막파동이 완전히 소실되어 수술적 절제가 일차적 표준 치료이다", "성대 폴립은 주로 후두 후방부에 발생하며 위식도역류(LPR)가 유일한 원인이다", "두 병변 모두 기본주파수가 정상인보다 현저히 상승하며 기식성은 동반되지 않는다"], "answerText": "성대 결절은 주로 양측성으로 막성 성대 전·중 1/3 경계에 대칭적으로 발생하며 음성치료 예후가 좋다", "explanation": "성대 결절은 최대 진동 지점인 막성 성대 전·중 1/3 경계에 양측 대칭으로 생기며 음성치료가 1차 선택이고, 성대 폴립은 급성 발성 외상 후 편측성으로 생기는 경우가 많습니다.", "terms": [{"term": "videostroboscopy", "desc": "후두스트로보스코피. 성대 진동 주기와 미세하게 어긋난 섬광으로 점막파동과 성문 폐쇄를 관찰하는 검사입니다."}, {"term": "mucosal wave", "desc": "점막파동. 성대 상피층이 기류에 의해 물결치듯 움직이는 현상입니다."}, {"term": "F0", "desc": "Fundamental Frequency(기본주파수). 1초당 성대 진동 횟수(Hz)입니다."}]}, {"id": 77, "round": 1, "period": "2교시", "subject": "음성장애", "subjNum": 2, "question": "성대의 조직학적 구조(Hirano의 Body-Cover 모델)에서 점막파동(mucosal wave) 형성에 가장 핵심적인 역할을 하는 층으로 바르게 묶인 것은?", "choices": ["상피층(Epithelium)과 고유판 천층(Superficial lamina propria, Reinke's space)", "성대인대(Vocal ligament)와 갑상피열근(Thyroarytenoid muscle)", "고유판 심층(Deep lamina propria)과 윤상연골(Cricoid cartilage)", "갑상연골(Thyroid cartilage)과 피열연골(Arytenoid cartilage)", "가성대(Ventricular folds)와 후두개(Epiglottis)"], "answerText": "상피층(Epithelium)과 고유판 천층(Superficial lamina propria, Reinke's space)", "explanation": "Hirano의 성대 5층 구조 중 유연하고 젤라틴 같은 '피복(Cover)'에 해당하는 상피층과 고유판 천층(라인케 공간)이 기류에 의해 자유롭게 진동하며 점막파동을 만들어냅니다.", "terms": [{"term": "Reinke's space", "desc": "라인케 공간(고유판 천층). 성대 상피 바로 아래의 느슨한 조직층으로 점막파동이 일어나는 핵심 부위입니다."}]}, {"id": 78, "round": 1, "period": "2교시", "subject": "음성장애", "subjNum": 3, "question": "공기역학적 음성 평가에서 성인의 평균 최대발성시간(MPT)과 s/z 비율(s/z ratio)에 대한 임상적 해석으로 가장 옳은 것은?", "choices": ["s/z 비율이 1.4 이상으로 높게 나타나면 성대 병변이나 성대마비로 인한 성문 폐쇄 부전(glottic insufficiency)을 시사한다", "성인 남성의 정상 최대발성시간(MPT)은 평균 5~8초이며 15초 이상이면 병적이다", "s/z 비율이 1.0에 가까울수록 심각한 성대 결절이 있음을 의미한다", "무성음 /s/는 성대 진동을 동반하므로 성대 병변 시 /s/ 지속시간이 /z/보다 짧아진다", "MPT는 호흡 기능만을 반영하므로 후두 성문 폐쇄 상태와는 무관하다"], "answerText": "s/z 비율이 1.4 이상으로 높게 나타나면 성대 병변이나 성대마비로 인한 성문 폐쇄 부전(glottic insufficiency)을 시사한다", "explanation": "/s/는 성대 진동 없이 호기 기류만으로 산출되고 /z/는 성대 진동을 동반하므로, 성대 병변이 있어 성문이 완전히 닫히지 않으면 기류가 빨리 새어나가 /z/ 시간이 짧아져 s/z 비율이 1.4 이상으로 상승합니다.", "terms": [{"term": "MPT", "desc": "Maximum Phonation Time(최대발성시간). 깊은 흡기 후 /아/ 모음을 최대한 길게 발성한 시간(초)입니다."}, {"term": "s/z ratio", "desc": "s/z 비율. 무성마찰음 /s/ 최대 지속시간을 유성마찰음 /z/ 최대 지속시간으로 나눈 값으로, 1.4 이상이면 성대 병변/폐쇄 부전을 시사합니다."}]}, {"id": 79, "round": 1, "period": "2교시", "subject": "음성장애", "subjNum": 4, "question": "음도(Pitch) 조절의 해부생리학적 기전에서 기본주파수(F0)를 상승시키는 주된 근육과 작용 기전으로 옳은 것은?", "choices": ["윤상갑상근(Cricothyroid muscle)의 수축으로 갑상연골이 전하방으로 기울어지면서 성대가 길어지고 얇아지며 장력이 증가한다", "후윤상피열근(PCA)의 수축으로 성대가 최대로 외전되면서 성대 두께가 두꺼워진다", "외측윤상피열근(LCA)이 이완하여 성문이 넓게 열리면서 기류 속도가 감소한다", "설골하근이 후두를 하강시켜 성대의 길이를 최대한 짧고 느슨하게 만든다", "피열간근(IA)의 단독 수축으로 성대 인대의 장력이 완전히 소실된다"], "answerText": "윤상갑상근(Cricothyroid muscle)의 수축으로 갑상연골이 전하방으로 기울어지면서 성대가 길어지고 얇아지며 장력이 증가한다", "explanation": "상후두신경 외지(SLN) 지배를 받는 윤상갑상근(CT)이 수축하면 갑상연골과 윤상연골 사이 거리가 좁아지면서 성대가 앞뒤로 당겨져 길어지고 팽팽해져 고음이 산출됩니다.", "terms": [{"term": "Cricothyroid muscle", "desc": "윤상갑상근(CT). 성대를 신장시켜 장력을 높임으로써 음도(F0)를 상승시키는 핵심 후두 내재근입니다."}]}, {"id": 80, "round": 1, "period": "2교시", "subject": "음성장애", "subjNum": 5, "question": "라인케 부종(Reinke's edema) 환자의 전형적인 발병 위험 요인과 음향학적 특징으로 가장 적절한 것은?", "choices": ["장기간의 흡연과 음성 과용이 주원인이며, 양측 고유판 천층의 미만성 부종으로 인해 기본주파수(F0)가 비정상적으로 낮아진다", "선천적 후두격막이 주원인이며 여성의 기본주파수가 400Hz 이상으로 급상승한다", "단 한 번의 큰 기침으로 발생하며 성대 점막의 수분이 완전히 증발해 위축된다", "주로 5세 미만 남아에게 발생하며 고음역대 가성 발성만 가능하다", "인후두역류와 무관하며 양측 성대가 외전 상태로 고정되어 무성음화된다"], "answerText": "장기간의 흡연과 음성 과용이 주원인이며, 양측 고유판 천층의 미만성 부종으로 인해 기본주파수(F0)가 비정상적으로 낮아진다", "explanation": "라인케 부종은 만성 흡연과 음성 남용으로 고유판 천층(라인케 공간)에 젤라틴성 액체가 축적되어 성대 질량이 증가함에 따라 목소리가 매우 굵고 낮아지는(특히 여성에서 남성 목소리처럼 낮아짐) 질환입니다.", "terms": [{"term": "Reinke's edema", "desc": "라인케 부종. 흡연·음성 과용으로 성대 고유판 천층에 부종이 생겨 성대 질량이 늘어나고 음도가 현저히 낮아지는 질환입니다."}]}, {"id": 81, "round": 2, "period": "2교시", "subject": "음성장애", "subjNum": 6, "question": "일측성 성대마비로 성문 틈이 넓고 기식성 음성을 보이는 환자에게 적용하는 행동적 음성치료 기법으로 가장 적절한 것은?", "choices": ["밀기 기법(Pushing approach) 및 고개 돌리기(Head turn)를 통한 건측 성대의 보상적 내전 촉진", "하품-한숨 기법을 통한 후두 위치 하강 및 성문상부 과긴장 이완", "전방 초점 공명발성치료를 통한 성대 접촉률 최소화", "노력성 발성 억제를 통한 속삭임 수준의 저강도 발성 유지", "후두 마사지를 통한 설골상근의 이완 및 기본주파수 하강"], "answerText": "밀기 기법(Pushing approach) 및 고개 돌리기(Head turn)를 통한 건측 성대의 보상적 내전 촉진", "explanation": "일측성 성대마비(성문 폐쇄 부전)에서는 밀기·당기기 또는 환측으로 고개 돌리기(head turn)를 통해 건측 성대가 정중선을 넘어 보상적으로 접촉하도록 유도합니다.", "terms": [{"term": "glottic gap", "desc": "성문 틈. 발성 시 양측 성대가 완전히 맞닿지 못하고 틈이 남아 기류가 새어 나가는 상태입니다."}]}, {"id": 82, "round": 2, "period": "2교시", "subject": "음성장애", "subjNum": 7, "question": "갑상선 절제술 후 상후두신경 외지(External branch of SLN)가 손상되었을 때 환자가 호소하는 가장 전형적인 음성 증상은?", "choices": ["고음 산출 불가능(음역대 축소), 노래 부르기 어려움, 음도 조절 장애 및 발성 피로감", "양측 성대 정중선 고정으로 인한 심한 호흡곤란과 흡기성 천명", "성대 완전 외전 마비로 인한 극심한 기식성과 무성음화(aphonia)", "혀의 편위와 저작 불능으로 인한 심한 조음 붕괴", "연인두 폐쇄 부전으로 인한 극심한 과비음과 비강 역류"], "answerText": "고음 산출 불가능(음역대 축소), 노래 부르기 어려움, 음도 조절 장애 및 발성 피로감", "explanation": "상후두신경(SLN) 외지는 윤상갑상근(CT)을 지배하므로, 손상 시 성대를 신장시켜 장력을 높이지 못해 고음(high pitch)을 낼 수 없고 음역대가 좁아집니다.", "terms": [{"term": "SLN", "desc": "Superior Laryngeal Nerve(상후두신경). 내지는 성문 상부 점막 감각을, 외지는 음도 상승 근육인 윤상갑상근 운동을 지배합니다."}]}, {"id": 83, "round": 2, "period": "2교시", "subject": "음성장애", "subjNum": 8, "question": "근긴장성 발성장애(MTD) 환자를 위한 음성치료 기법 중 '후두 마사지(Circumlaryngeal massage)'의 주된 생리적 목표는?", "choices": ["과도하게 긴장되어 상방으로 거상된 후두 주변 근육(설골상근 및 갑상설골막 부위)을 이완시켜 후두 위치를 하강시키고 발성 노력성을 줄인다", "성대 점막의 폴립을 물리적 압박으로 파열시켜 제거한다", "성문하압을 최대로 높여 가성대 발성을 고착시킨다", "윤상갑상근을 수축시켜 기본주파수를 1옥타브 이상 높인다", "상부식도괄약근을 폐쇄하여 공기 삼킴 발성을 유도한다"], "answerText": "과도하게 긴장되어 상방으로 거상된 후두 주변 근육(설골상근 및 갑상설골막 부위)을 이완시켜 후두 위치를 하강시키고 발성 노력성을 줄인다", "explanation": "MTD 환자는 후두 외재근의 과긴장으로 설골과 후두가 목 위쪽으로 꽉 당겨져 올라가 있으므로, 설골과 갑상연골 주변을 부드럽게 마사지하여 후두를 하강·이완시킵니다.", "terms": [{"term": "MTD", "desc": "Muscle Tension Dysphonia(근긴장성 발성장애). 기질적 병변 없이 후두 내·외재근의 과긴장으로 쥐어짜는 발성이 나타나는 기능적 음성장애입니다."}]}, {"id": 84, "round": 2, "period": "2교시", "subject": "음성장애", "subjNum": 9, "question": "청지각적 음성 평가 척도인 GRBAS 척도의 5가지 평가 항목과 그 의미가 바르게 연결된 것은?", "choices": ["G(전반적 애성도), R(거친 소리), B(기식성), A(무력성), S(쥐어짜는 소리)", "G(성문 틈), R(공명도), B(기본주파수), A(진폭), S(말속도)", "G(성별), R(역류 정도), B(성대 결절 크기), A(연령), S(흡연량)", "G(기류율), R(비음도), B(호흡량), A(음향 에너지), S(점막파동)", "G(강도), R(리듬), B(억양), A(조음 정확도), S(유창성)"], "answerText": "G(전반적 애성도), R(거친 소리), B(기식성), A(무력성), S(쥐어짜는 소리)", "explanation": "일본음성언어의학회에서 개발한 GRBAS 척도는 Grade(전반적 중증도), Roughness(거친 음질), Breathiness(기식성), Asthenia(무력성/힘없는 소리), Strain(쥐어짜는 긴장성)을 0~3점으로 평정합니다.", "terms": [{"term": "GRBAS", "desc": "청지각적 음성 평가 척도. Grade, Roughness, Breathiness, Asthenia, Strain의 5개 항목을 0(정상)~3(심함)점으로 평가합니다."}]}, {"id": 85, "round": 2, "period": "2교시", "subject": "음성장애", "subjNum": 10, "question": "후두 적출술(Total laryngectomy)을 받은 환자의 무후두 음성(Alaryngeal speech) 재활 방법 중 '기관식도발성(TEP)'의 원리로 옳은 것은?", "choices": ["기관 후벽과 식도 전벽 사이에 일방향 인공 발성판막(voice prosthesis)을 삽입하여 폐의 호기 공기가 식도로 들어가 인두식도분절(PE segment)을 진동시키게 한다", "위장 속으로 공기를 삼킨 뒤 트림하듯 역류시켜 성대를 진동시킨다", "외부 배터리 진동기를 목 피부에 대어 구강 내 공기를 인위적으로 진동시킨다", "남아 있는 일측 성대에 보툴리눔 독소를 주입하여 자발적 진동을 유도한다", "비강 내에 미세 스피커를 삽입하여 호흡음만으로 자음을 생성한다"], "answerText": "기관 후벽과 식도 전벽 사이에 일방향 인공 발성판막(voice prosthesis)을 삽입하여 폐의 호기 공기가 식도로 들어가 인두식도분절(PE segment)을 진동시키게 한다", "explanation": "기관식도천자술(TEP) 후 삽입하는 일방향 발성밸브는 음식물이 기도로 넘어가는 것은 막으면서, 기관공을 막고 숨을 내쉴 때 폐의 공기가 식도로 유입되어 인두식도분절(PE segment)을 진동시키므로 가장 유창하고 자연스러운 발성이 가능합니다.", "terms": [{"term": "TEP", "desc": "Tracheoesophageal Puncture(기관식도천자술). 후두 적출 환자의 기관과 식도 사이에 일방향 발성밸브를 장착하여 폐 기류로 발성하게 하는 재활 방법입니다."}]}, {"id": 86, "round": 3, "period": "2교시", "subject": "음성장애", "subjNum": 11, "question": "음향학적 음성 평가 지표 중 Jitter, Shimmer, HNR에 대한 해석으로 옳은 것은?", "choices": ["성대 진동의 주기적 불규칙성이 커질수록 Jitter와 Shimmer 수치는 증가하고 HNR 수치는 감소한다", "정상 성인의 경우 Jitter와 Shimmer는 5% 이상 높게 나타나며 병변 시 0%에 수렴한다", "HNR이 낮을수록 성문 폐쇄가 완전하여 맑고 깨끗한 음성을 의미한다", "Jitter는 진폭의 미세 변동을, Shimmer는 기본주파수의 미세 변동을 나타낸다", "음향학적 지표는 반드시 자유 대화 발화에서만 측정해야 타당하다"], "answerText": "성대 진동의 주기적 불규칙성이 커질수록 Jitter와 Shimmer 수치는 증가하고 HNR 수치는 감소한다", "explanation": "성대 진동이 불규칙해지면 주파수 섭동(Jitter)과 진폭 섭동(Shimmer)은 증가하고, 배음 대비 소음 비율(HNR)은 감소합니다.", "terms": [{"term": "Jitter", "desc": "주파수 변동률. 연속된 성대 진동 주기 간 기본주파수(F0)의 미세 변동 비율입니다."}, {"term": "Shimmer", "desc": "진폭 변동률. 연속된 성대 진동 주기 간 진폭의 미세 변동 비율입니다."}, {"term": "HNR", "desc": "Harmonics-to-Noise Ratio(배음 대 소음 비율). 주기적 배음 에너지와 비주기적 소음 에너지의 비율(dB)입니다."}]}, {"id": 87, "round": 3, "period": "2교시", "subject": "음성장애", "subjNum": 12, "question": "기능적 음성치료 총괄 접근법 중 '성대기능훈련(Vocal Function Exercises, VFE)'의 4단계 연습 구성으로 바르게 짝지어진 것은?", "choices": ["준비운동(Warm-up) → 스트레칭(Stretching, 저음에서 고음 활주) → 수축(Contracting, 고음에서 저음 활주) → 내전 근력 강화(Adductory power exercise)", "하품-한숨 → 후두 마사지 → 밀기 기법 → 속삭임 발성", "기침하기 → 목청 가다듬기 → 고함지르기 → 흡기 발성", "입술 트릴 → 혀 내밀기 → 촛불 불기 → 풍선 불기", "호흡 정지 → 턱 당기기 → 고개 돌리기 → 마른 삼킴"], "answerText": "준비운동(Warm-up) → 스트레칭(Stretching, 저음에서 고음 활주) → 수축(Contracting, 고음에서 저음 활주) → 내전 근력 강화(Adductory power exercise)", "explanation": "Stemple의 성대기능훈련(VFE)은 ① /i/ 모음 최대 연장(준비운동), ② /o/ 또는 'whoop'으로 저음에서 고음까지 활주(스트레칭), ③ 고음에서 저음까지 활주(수축), ④ 다섯 음계(C-D-E-F-G)에서 /o/ 최대 연장(근력 강화)의 4단계로 구성됩니다.", "terms": [{"term": "VFE", "desc": "Vocal Function Exercises(성대기능훈련). 후두의 호흡·발성·공명 하위체계 간 생리적 균형과 성대 근력·유연성을 회복시키는 체계적 음성치료법입니다."}]}, {"id": 88, "round": 3, "period": "2교시", "subject": "음성장애", "subjNum": 13, "question": "심인성 실성증(Psychogenic aphonia)과 기질적 양측 성대마비를 감별할 때 가장 결정적인 임상적 단서는?", "choices": ["심인성 실성증 환자는 발화 시에는 속삭임 소리만 내지만, 기침이나 목청 가다듬기(vegetative phonation) 시에는 정상적이고 맑은 성대 내전 소리가 난다", "심인성 실성증 환자는 기침 소리가 전혀 나지 않고 심한 호흡곤란으로 응급 기관절개술이 필요하다", "기질적 성대마비 환자는 노래 부르기 시 정상적인 고음 발성이 완벽히 가능하다", "심인성 실성증 환자는 후두스트로보스코피에서 양측 성대에 거대한 암종이 관찰된다", "기질적 성대마비 환자는 심리 상담 1회만으로 성대 움직임이 즉시 정상 복귀한다"], "answerText": "심인성 실성증 환자는 발화 시에는 속삭임 소리만 내지만, 기침이나 목청 가다듬기(vegetative phonation) 시에는 정상적이고 맑은 성대 내전 소리가 난다", "explanation": "심인성 전환성 실성증은 성대 신경·근육 구조가 정상이므로 반사적·생리적 발성(기침, 웃음, 목청 가다듬기)에서는 성대가 정상적으로 내전하여 유성음이 산출됩니다.", "terms": [{"term": "Psychogenic aphonia", "desc": "심인성 실성증. 기질적 후두 병변 없이 극심한 심리적 갈등이나 스트레스로 인해 속삭임 발성만 나타나는 전환성 음성장애입니다."}]}, {"id": 89, "round": 3, "period": "2교시", "subject": "음성장애", "subjNum": 14, "question": "모순적 성대운동(Paradoxical Vocal Fold Motion, PVFM)의 임상적 특징과 천식(Asthma)과의 감별점으로 옳은 것은?", "choices": ["흡기(inhalation) 시 성대가 비정상적으로 내전하여 흡기성 천명(inspiratory stridor)과 호흡곤란을 유발하며, 기관지확장제에 반응하지 않는다", "호기 시 성대가 완전히 외전되어 기식성 목소리만 나오고 호흡곤란은 전혀 없다", "폐포 내 기관지 수축이 주원인이므로 스테로이드 흡입기로 즉시 완치된다", "수면 중에도 증상이 가장 심하게 악화되어 산소포화도가 급격히 떨어진다", "성대 점막의 악성 종양으로 인해 후두 전적출술이 필수적이다"], "answerText": "흡기(inhalation) 시 성대가 비정상적으로 내전하여 흡기성 천명(inspiratory stridor)과 호흡곤란을 유발하며, 기관지확장제에 반응하지 않는다", "explanation": "PVFM(성대기능부전, VCD)은 숨을 들이쉴 때 열려야 할 성대가 역설적으로 닫혀 목 부위에서 흡기성 천명과 호흡곤란을 일으키며, 수면 중에는 소실되고 음성치료(이완된 호흡 기법)에 잘 반응합니다.", "terms": [{"term": "PVFM", "desc": "Paradoxical Vocal Fold Motion(모순적 성대운동). 흡기 시 성대가 비정상적으로 내전하여 천식과 유사한 호흡곤란과 천명을 유발하는 질환입니다."}]}, {"id": 90, "round": 3, "period": "2교시", "subject": "음성장애", "subjNum": 15, "question": "공명발성치료(Resonant Voice Therapy, RVT)에서 환자가 목표 발성(예: /m/ 허밍)을 수행할 때 지각해야 하는 최적의 신체 감각과 성대 배열은?", "choices": ["안면 전방부(입술, 비강 주변, 치조능)에서 진동 감각을 느끼면서 성대가 살짝 닿을 듯 말 듯 한(barely adduction) 상태로 최소 노력 발성을 한다", "목구멍 뒤쪽과 흉곽 하부에서 강한 압박감을 느끼며 성대를 꽉 조여 발성한다", "성문을 넓게 열어 공기가 새어 나가는 속삭임 소리를 유지한다", "턱과 혀뿌리에 최대한 힘을 주어 후두를 상방으로 당겨 올린다", "고음 가성으로만 발성하여 진동 감각을 완전히 제거한다"], "answerText": "안면 전방부(입술, 비강 주변, 치조능)에서 진동 감각을 느끼면서 성대가 살짝 닿을 듯 말 듯 한(barely adduction) 상태로 최소 노력 발성을 한다", "explanation": "Lessac-Madsen 공명발성치료(LMRVT)는 성대가 과도하게 부딪치지도, 벌어지지도 않은 '살짝 접촉(barely adduction)' 상태에서 안면 전방부의 진동 감각을 단서로 최소 노력·최대 음향 출력을 얻는 치료법입니다.", "terms": [{"term": "RVT", "desc": "Resonant Voice Therapy(공명발성치료). 안면 전방부 진동 감각을 통해 최소 성대 충돌로 최대 공명 음성을 산출하는 음성치료 기법입니다."}]}, {"id": 91, "round": 4, "period": "2교시", "subject": "음성장애", "subjNum": 16, "question": "연축성 발성장애(SD) 중 내전형(Adductor SD)의 임상적 특징과 표준 치료 조합으로 옳은 것은?", "choices": ["발성 중 불수의적인 성대 과내전으로 쥐어짜는 듯한 음성 단절(voice breaks)이 나타나며, 보툴리눔 독소(Botox) 주입술이 표준 치료이다", "성대가 불수의적으로 외전되어 속삭이는 단절이 나타나며 윤상갑상근 절제술을 시행한다", "심인성 전환장애이므로 기침이나 웃음소리에서도 발성 단절이 동일하게 나타난다", "무성 자음이 연속되는 문장에서 음성 단절이 가장 심하게 악화된다", "양측 성대에 거대한 출혈성 폴립이 관찰되며 음성휴식만으로 완치된다"], "answerText": "발성 중 불수의적인 성대 과내전으로 쥐어짜는 듯한 음성 단절(voice breaks)이 나타나며, 보툴리눔 독소(Botox) 주입술이 표준 치료이다", "explanation": "내전형 연축성 발성장애는 갑상피열근의 불수의적 경련으로 모음·유성음 구간에서 음성 단절이 나타나며, 갑상피열근 보툴리눔 독소 주입술이 표준 치료입니다.", "terms": [{"term": "Spasmodic Dysphonia", "desc": "연축성 발성장애. 후두 국소 근긴장이상증으로 발화 시 불수의적 음성 단절을 유발합니다."}]}, {"id": 92, "round": 4, "period": "2교시", "subject": "음성장애", "subjNum": 17, "question": "변성발성장애(Puberphonia / Mutational falsetto)의 발생 기전과 가장 효과적인 행동적 음성치료 기법은?", "choices": ["사춘기 후두 성장으로 성대가 길어졌음에도 심리적·습관적 요인으로 후두를 높게 유지하여 가성(고음)을 사용하는 상태로, 후두 압박 하강 기법(Laryngeal compression)과 기침-발성 기법이 효과적이다", "성대 점막의 악성 변이로 발생하므로 양측 성대 절제술이 1차 치료이다", "윤상갑상근의 완전 마비로 발생하므로 고음을 높이는 훈련을 실시한다", "선천적 구개열로 인한 과비음이 주원인이므로 인두피판술을 시행한다", "성문 폐쇄 부전이 극심하므로 밀기 기법으로 음도를 더욱 높인다"], "answerText": "사춘기 후두 성장으로 성대가 길어졌음에도 심리적·습관적 요인으로 후두를 높게 유지하여 가성(고음)을 사용하는 상태로, 후두 압박 하강 기법(Laryngeal compression)과 기침-발성 기법이 효과적이다", "explanation": "변성발성장애는 해부학적으로 성인 남성 성대로 성장했으나 고음 가성을 유지하는 기능적 장애로, 갑상연골을 후하방으로 부드럽게 눌러 성대 길이를 이완시키는 후두 압박 기법 등으로 단회기에도 극적인 정상 저음 유도가 가능합니다.", "terms": [{"term": "Puberphonia", "desc": "변성발성장애(변성기 가성). 해부학적 후두 성숙 이후에도 사춘기 이전의 높은 가성 음도를 지속하는 기능적 음성장애입니다."}]}, {"id": 93, "round": 4, "period": "2교시", "subject": "음성장애", "subjNum": 18, "question": "음성 위생(Vocal Hygiene) 교육에서 성대 점막의 점도(viscosity)를 낮추고 발성역치압력(PTP)을 감소시켜 성대 진동을 보호하는 가장 과학적으로 입증된 방법은?", "choices": ["충분한 전신 수분 섭취(수화, hydration) 및 실내 적정 습도 유지, 구강 호흡 및 목청 가다듬기(throat clearing) 습관 교정", "발성 전후에 멘톨(박하) 사탕을 지속적으로 복용하여 후두 점막을 마취시킨다", "성대 피로를 풀기 위해 속삭임(whispering)으로 대화하도록 권장한다", "카페인과 알코올 섭취를 늘려 성대 점막의 건조도를 높인다", "목이 잠길 때마다 강하게 헛기침을 하여 성대 점액을 털어낸다"], "answerText": "충분한 전신 수분 섭취(수화, hydration) 및 실내 적정 습도 유지, 구강 호흡 및 목청 가다듬기(throat clearing) 습관 교정", "explanation": "전신 및 표층 수화(hydration)는 성대 점막 점도를 낮추어 발성역치압력(PTP)을 줄여주며, 반면 속삭임은 성문 후방이 열린 채 성대 전방부가 강하게 조여져 오히려 성대에 큰 무리를 줍니다.", "terms": [{"term": "hydration", "desc": "수화(수분 공급). 성대 점막의 점탄성을 최적화하여 적은 공기 압력으로도 성대가 부드럽게 진동하도록 보호하는 핵심 음성위생 요소입니다."}]}, {"id": 94, "round": 4, "period": "2교시", "subject": "음성장애", "subjNum": 19, "question": "성대 육아종(Contact granuloma)의 호발 부위와 주요 발병 원인으로 가장 옳은 것은?", "choices": ["성대 후방부(피열연골의 성대돌기, vocal process)에 주로 발생하며, 인후두역류(LPR), 기관삽관 외상, 과도한 저음 발성 및 헛기침이 주원인이다", "성대 전방부 전연합에 발생하며 고음 가성 발성만이 유일한 원인이다", "막성 성대 중앙에 양측 대칭으로 생기며 수분 과다 섭취가 원인이다", "가성대 상부에만 발생하며 바이러스 감염에 의해서만 유발된다", "윤상연골 하부에 발생하며 유창성장애 치료 부작용으로 생긴다"], "answerText": "성대 후방부(피열연골의 성대돌기, vocal process)에 주로 발생하며, 인후두역류(LPR), 기관삽관 외상, 과도한 저음 발성 및 헛기침이 주원인이다", "explanation": "성대 접촉성 육아종은 연골성 성대 부위인 피열연골 성대돌기(posterior glottis) 점막이 강한 성대 충돌이나 위산 역류(LPR), 삽관 튜브에 의해 손상되어 형성되는 염증성 병변입니다.", "terms": [{"term": "vocal process", "desc": "성대돌기. 피열연골의 전방 돌출부로 성대인대가 부착되며 접촉성 육아종의 호발 부위입니다."}]}, {"id": 95, "round": 4, "period": "2교시", "subject": "음성장애", "subjNum": 20, "question": "음성 범위 프로파일(Voice Range Profile, VRP / Phonetogram)이 측정하는 두 가지 핵심 음향학적 변수는?", "choices": ["최저~최고 기본주파수(음도 범위, Hz/반음)와 각 음도에서 산출 가능한 최소~최대 음압 수준(강도 범위, dB SPL)", "최대발성시간(초)과 흡기 기류량(mL/s)", "제1포먼트(F1)와 제2포먼트(F2)의 주파수 차이", "비음도(%)와 구강 내 공기압(cmH2O)", "Jitter(%)와 폐활량(VC)"], "answerText": "최저~최고 기본주파수(음도 범위, Hz/반음)와 각 음도에서 산출 가능한 최소~최대 음압 수준(강도 범위, dB SPL)", "explanation": "VRP(음성범위프로파일)는 가로축에 기본주파수(음역대), 세로축에 음압 수준(강도 역동범위)을 배치하여 화자의 생리적·음향학적 발성 한계 영역을 시각화한 그래프입니다.", "terms": [{"term": "VRP", "desc": "Voice Range Profile(음성범위프로파일). 화자가 낼 수 있는 최저~최고 음도 범위와 최소~최대 강도 범위를 동시에 측정하는 평가 도구입니다."}]}, {"id": 96, "round": 5, "period": "2교시", "subject": "음성장애", "subjNum": 21, "question": "성악가나 교사처럼 음성 사용량이 많은 직업군에서 최적의 성대 진동 효율을 얻기 위해 사용하는 '반폐쇄성도훈련(SOVTE)'의 공기역학적 원리는?", "choices": ["성도 출구를 부분적으로 좁혀 성문상압(supraglottal pressure)을 높임으로써 성문 내압을 상승시키고 성대 충돌 스트레스를 줄인다", "성도를 완전히 개방하여 성문상압을 0으로 낮춤으로써 양측 성대가 강하게 충돌하게 한다", "성문하압을 급격히 떨어뜨려 성대 진동을 멈추게 하고 가성대 발성을 활성화한다", "후두를 상방으로 거상시켜 성도 길이를 단축하고 고주파수 포먼트를 제거한다", "흡기 발성을 유도하여 성대 점막의 혈류를 일시적으로 차단한다"], "answerText": "성도 출구를 부분적으로 좁혀 성문상압(supraglottal pressure)을 높임으로써 성문 내압을 상승시키고 성대 충돌 스트레스를 줄인다", "explanation": "SOVTE(입술 트릴, 빨대 발성 등)는 성도 앞쪽을 부분 폐쇄하여 구강 내 배압(성문상압)을 높임으로써 성대 충돌 스트레스를 줄이고 진동 효율을 극대화합니다.", "terms": [{"term": "SOVTE", "desc": "Semi-Occluded Vocal Tract Exercises(반폐쇄성도훈련). 빨대 발성, 입술 트릴 등을 통해 성대 진동 효율을 높이는 음성치료 기법입니다."}, {"term": "PTP", "desc": "Phonation Threshold Pressure(발성역치압력). 성대 진동을 개시하는 데 필요한 최소 성문하압입니다."}]}, {"id": 97, "round": 5, "period": "2교시", "subject": "음성장애", "subjNum": 22, "question": "노인성 음성장애(Presbyphonia)의 후두 노화 변화와 이에 적합한 생리적 음성치료 방향으로 가장 적절한 것은?", "choices": ["성대 근위축과 탄력섬유 감소로 성대 궁형화(vocal fold bowing) 및 방추형 성문 틈이 나타나므로, 성대 내전 및 호흡-발성 지지를 강화하는 훈련을 실시한다", "성대 점막의 과도한 비후로 성문이 완전히 막히므로 성대 절제술을 시행한다", "노화로 인해 여성의 기본주파수가 400Hz 이상으로 상승하므로 후두 압박을 시행한다", "성대 진동 주기가 지나치게 규칙적이므로 불규칙 진동을 유도하는 훈련을 한다", "고음 가성 발성만을 연습하여 성대 근육의 사용을 완전히 억제한다"], "answerText": "성대 근위축과 탄력섬유 감소로 성대 궁형화(vocal fold bowing) 및 방추형 성문 틈이 나타나므로, 성대 내전 및 호흡-발성 지지를 강화하는 훈련을 실시한다", "explanation": "노인성 후두는 갑상피열근 위축과 고유판 탄력 저하로 성대가 활처럼 휘어지는 궁형화(bowing)가 생겨 기식성·무력성 음성이 나타나므로, 성대기능훈련(VFE)이나 공명발성 등으로 성문 폐쇄와 발성 에너지를 보강합니다.", "terms": [{"term": "Presbyphonia", "desc": "노인성 음성장애. 노화에 따른 성대 근위축, 점막 탄성 저하, 성대 궁형화로 인해 기식성·약한 음성과 발성 피로가 나타나는 상태입니다."}]}, {"id": 98, "round": 5, "period": "2교시", "subject": "음성장애", "subjNum": 23, "question": "성대 구증(Sulcus vocalis)의 후두스트로보스코피 소견과 음질 특성으로 가장 적절한 것은?", "choices": ["성대 내측연을 따라 세로로 패인 고랑(홈)이 관찰되며, 고유판 천층의 유착으로 점막파동이 감소하고 심한 기식성·거친 음성과 고음 산출 제한이 나타난다", "피열연골 후방에 거대한 붉은 폴립이 돌출되며 점막파동이 정상보다 3배 증가한다", "성대 표면에 하얀 진균성 반점이 덮여 있으며 기본주파수가 50Hz 이하로 떨어진다", "성대 움직임과 점막파동은 100% 정상이나 비강 공명만 소실된다", "흡기 시 성대가 내전하고 호기 시 외전하는 모순적 움직임만 관찰된다"], "answerText": "성대 내측연을 따라 세로로 패인 고랑(홈)이 관찰되며, 고유판 천층의 유착으로 점막파동이 감소하고 심한 기식성·거친 음성과 고음 산출 제한이 나타난다", "explanation": "성대 구증은 성대 자유연에 길이 방향으로 패인 홈(sulcus)이 형성되어 점막 상피가 성대인대에 유착됨으로써 점막파동이 저하되고 성문 틈이 생겨 쉰 목소리와 발성 피로를 유발합니다.", "terms": [{"term": "Sulcus vocalis", "desc": "성대 구증. 성대 자유연에 세로로 패인 고랑이 생겨 점막파동이 감소하고 기식성 애성을 유발하는 구조적 성대 병변입니다."}]}, {"id": 99, "round": 5, "period": "2교시", "subject": "음성장애", "subjNum": 24, "question": "파킨슨병 환자의 저음량·단조로운 음성을 개선하기 위해 개발된 LSVT LOUD(Lee Silverman Voice Treatment)의 핵심 치료 원칙으로 옳은 것은?", "choices": ["'크게 말하기(Think loud)'라는 단일 초점(single focus)을 바탕으로 고강도(주 4회, 4주)·고노력 발성 훈련과 감각 재조정(sensory recalibration)을 실시한다", "음량을 최대한 줄여 속삭이듯 작게 말하는 훈련을 월 1회 저강도로 실시한다", "조음 위치 교정과 문법 구조 분석에만 집중하고 발성 강도는 다루지 않는다", "후두 마사지와 하품-한숨 기법으로 성대 접촉을 최소화한다", "환자가 자신의 목소리가 너무 크다고 느끼면 즉시 음량을 낮추도록 지시한다"], "answerText": "'크게 말하기(Think loud)'라는 단일 초점(single focus)을 바탕으로 고강도(주 4회, 4주)·고노력 발성 훈련과 감각 재조정(sensory recalibration)을 실시한다", "explanation": "LSVT LOUD는 파킨슨병 환자의 감각 처리 이상(정상 음량을 너무 크다고 느끼는 현상)을 재조정하고 성문 폐쇄와 호흡 지지를 높이기 위해 '크게 말하기' 단일 목표를 고강도로 훈련합니다.", "terms": [{"term": "LSVT LOUD", "desc": "리 실버만 음성치료. 파킨슨병 환자를 대상으로 '크게 말하기' 단일 초점과 고강도 반복 훈련을 통해 음량과 명료도를 개선하는 근거기반 치료법입니다."}]}, {"id": 100, "round": 5, "period": "2교시", "subject": "음성장애", "subjNum": 25, "question": "음향학적 스펙트로그램(Spectrogram) 분석에서 성대 병변으로 인해 고주파수 영역의 배음 구조가 사라지고 비주기적 소음 에너지로 대체되는 현상은 청지각적으로 어떤 음질과 가장 밀접하게 연관되는가?", "choices": ["기식성(Breathiness) 및 거친 소리(Roughness)", "과비음(Hypernasality) 및 비강 누출", "단음도(Monopitch) 및 상승 억양", "치경마찰음의 치간음화 왜곡", "음절 생략 및 빠른 말속도"], "answerText": "기식성(Breathiness) 및 거친 소리(Roughness)", "explanation": "성문 폐쇄 불완전으로 난기류 소음이 증가하면 협대역(narrow-band) 스펙트로그램에서 고주파수 영역의 또렷한 수평 배음(harmonics) 줄무늬가 흐려지고 잡음(noise)으로 채워지며, 이는 기식성·거친 음질로 지각됩니다.", "terms": [{"term": "Spectrogram", "desc": "스펙트로그램. 시간(가로축), 주파수(세로축), 음향 에너지 강도(명암/색상)를 3차원으로 시각화한 음향 분석 그래프입니다."}]}, {"id": 101, "round": 1, "period": "2교시", "subject": "조음음운장애", "subjNum": 1, "question": "만 4세 8개월 아동이 치경마찰음 /ㅅ, ㅆ/을 치간음화(interdentalization)하여 산출하며, 전치부 개방교합과 혀 내밀기 연하 습관이 관찰되었다. 가장 타당한 임상적 판단은?", "choices": ["치간음화는 구조적·근기능적 요인과 연관될 수 있으므로 근기능치료(OMT) 및 치과 협진을 고려한다", "치간음화는 만 3세 이전에 소실되는 전형적 음운변동이므로 즉각적인 수술이 필요하다", "변별자질 중 [+비음성]의 결함이므로 빨대 불기를 최우선 실시한다", "청각적 변별력 결함만이 원인이므로 조음 위치 지시는 치료 효과를 저해한다", "설소대 단축증의 확진 징후이므로 설소대 절개술 후 6개월간 치료를 중단한다"], "answerText": "치간음화는 구조적·근기능적 요인과 연관될 수 있으므로 근기능치료(OMT) 및 치과 협진을 고려한다", "explanation": "치경마찰음의 치간음화 왜곡은 전치부 개방교합이나 혀 내밀기(tongue thrust) 등 구강안면근기능장애와 밀접하므로 조음 훈련과 OMT·치과 협진을 병행해야 합니다.", "terms": [{"term": "OMT", "desc": "Orofacial Myofunctional Therapy(구강안면근기능치료). 휴식 시 혀 위치와 정상 연하 패턴을 확립하는 근기능 재활 훈련입니다."}]}, {"id": 102, "round": 1, "period": "2교시", "subject": "조음음운장애", "subjNum": 2, "question": "한국어 자음 체계의 조음 위치 및 조음 방법에 대한 설명으로 옳은 것은?", "choices": ["/ㅈ, ㅉ, ㅊ/은 경구개음(치조후음)이자 파찰음(affricates)으로, 폐쇄 후 마찰이 순차적으로 일어난다", "/ㅂ, ㅃ, ㅍ/은 치경음이며 유성-무성 대립에 의해 의미가 변별된다", "/ㅁ, ㄴ, ㅇ/은 구강 내 기류를 완전히 차단한 뒤 파열시키는 비파열음이다", "/ㅅ, ㅆ/은 성대 진동을 동반하는 유성 치경마찰음이다", "/ㄹ/은 양순에서 산출되는 무성 연구개 접근음이다"], "answerText": "/ㅈ, ㅉ, ㅊ/은 경구개음(치조후음)이자 파찰음(affricates)으로, 폐쇄 후 마찰이 순차적으로 일어난다", "explanation": "한국어 /ㅈ, ㅉ, ㅊ/은 혀몸 앞쪽과 경구개(치조후부) 사이에서 기류를 막았다가 좁은 틈으로 마찰시키며 개방하는 경구개 파찰음입니다. 한국어 장애음은 유무성이 아닌 평음·경음·격음의 발성유형으로 대립합니다.", "terms": [{"term": "파찰음", "desc": "Affricates. 조음기관이 기류를 완전히 폐쇄했다가 서서히 개방하면서 마찰을 일으키는 자음(/ㅈ, ㅉ, ㅊ/)입니다."}]}, {"id": 103, "round": 1, "period": "2교시", "subject": "조음음운장애", "subjNum": 3, "question": "조음음운장애 아동의 평가 지표인 '자음 정확도(Percentage of Consonants Correct, PCC)'를 산출하는 공식과 중증도 분류 기준으로 옳은 것은?", "choices": ["[정조음한 자음 수 ÷ 목표 전체 자음 수 × 100]으로 계산하며, 50% 미만일 때 심도(Severe)로 분류한다", "[생략된 자음 수 ÷ 전체 음절 수 × 100]으로 계산하며 85% 이상을 심도로 분류한다", "[왜곡된 모음 수 ÷ 전체 낱말 수 × 100]으로 계산하며 모음 오류만 포함한다", "변별자질 대치 오류는 정조음으로 간주하여 분자에 합산한다", "단어 수준 검사에서만 산출할 수 있으며 자발화 표본에서는 계산할 수 없다"], "answerText": "[정조음한 자음 수 ÷ 목표 전체 자음 수 × 100]으로 계산하며, 50% 미만일 때 심도(Severe)로 분류한다", "explanation": "Shriberg & Kwiatkowski의 PCC는 전체 목표 자음 중 정확히 조음된 자음의 백분율로, 85% 이상(경도), 65~84%(경중등도), 50~64%(중등도), 50% 미만(심도)으로 중증도를 구분합니다.", "terms": [{"term": "PCC", "desc": "Percentage of Consonants Correct(자음 정확도). 목표 자음 대비 정조음 자음의 비율(%)로 조음음운장애의 중증도를 나타내는 핵심 지표입니다."}]}, {"id": 104, "round": 1, "period": "2교시", "subject": "조음음운장애", "subjNum": 4, "question": "전통적 조음치료(Van Riper의 운동적 접근법)에서 목표 음소의 확립(Establishment) 이후 자동화 및 일반화를 위해 진행되는 올바른 위계 순서는?", "choices": ["고립음 → 무의미 음절 → 단어(어두·어중·어말) → 구 → 문장 → 구조화된 대화 → 자발적 대화", "자발적 대화 → 문장 → 단어 → 무의미 음절 → 고립음", "단어 → 자발적 대화 → 고립음 → 구 → 문장", "무의미 음절 → 자발적 대화 → 단어 → 고립음 → 구", "문장 → 고립음 → 구 → 자발적 대화 → 단어"], "answerText": "고립음 → 무의미 음절 → 단어(어두·어중·어말) → 구 → 문장 → 구조화된 대화 → 자발적 대화", "explanation": "전통적 조음치료는 가장 단순한 운동 단위인 고립음(isolation)과 음절에서 정확한 조음 움직임을 확립한 뒤, 단어-구-문장-대화로 언어적 복잡성과 자동화 수준을 점진적으로 높여갑니다.", "terms": [{"term": "전통적 조음치료", "desc": "Traditional Articulation Therapy. 감각-지각 훈련(귀 훈련)과 운동적 산출 훈련을 고립음부터 대화 수준까지 위계적으로 진행하는 접근법입니다."}]}, {"id": 105, "round": 1, "period": "2교시", "subject": "조음음운장애", "subjNum": 5, "question": "자극반응도(Stimulability) 평가가 조음음운장애 아동의 치료 목표 선정에 미치는 임상적 의의로 가장 적절한 것은?", "choices": ["치료사의 시각·청각적 모델링 제공 시 정조음이 가능한 자극반응적(stimulable) 음소는 단기간에 빠른 습득과 주변 음소로의 일반화가 기대된다", "자극반응도가 높은 음소는 자연 회복이 불가능하므로 치료 대상에서 영구 제외한다", "자극반응도가 낮은(non-stimulable) 음소는 촉각 단서를 주면 즉각 100% 정조음된다", "자극반응도 평가는 만 12세 이상 성인에게만 실시할 수 있다", "음운변동 분석과 자극반응도는 동일한 개념으로 서로 대체 가능하다"], "answerText": "치료사의 시각·청각적 모델링 제공 시 정조음이 가능한 자극반응적(stimulable) 음소는 단기간에 빠른 습득과 주변 음소로의 일반화가 기대된다", "explanation": "자극반응도는 치료사의 모델과 단서를 주었을 때 오조음 음소를 바르게 따라 낼 수 있는 잠재력을 평가하는 것으로, 발달적 접근에서는 자극반응도가 높은 음소를 우선 목표로 삼아 빠른 성공 경험을 유도합니다.", "terms": [{"term": "Stimulability", "desc": "자극반응도(자극모방가능성). 치료사의 시범이나 단서를 제공했을 때 아동이 오조음 음소를 정조음으로 수정하여 산출할 수 있는 능력입니다."}]}, {"id": 106, "round": 2, "period": "2교시", "subject": "조음음운장애", "subjNum": 6, "question": "구개열 복원 수술 후에도 비음도가 높고 압력자음 산출 시 비강 누출과 성문파열음이 관찰된다. 이 환자의 치료 순서와 접근법으로 가장 타당한 것은?", "choices": ["연인두 폐쇄 부전(VPI) 여부에 대한 비인두내시경/투시검사 의뢰 후 구조적 교정과 보상조음 교정 병행", "성문파열음은 음운규칙 지연이므로 최소대립쌍 청각 변별 훈련만 1년 실시", "비강 공명을 줄이기 위해 비음 /ㅁ, ㄴ, ㅇ/의 산출 빈도를 의도적으로 높임", "구개거근 근력을 키우기 위해 촛불 불기 및 풍선 불기만 집중 실시", "연인두 기능 평가 없이 속삭임 발성으로 모든 파열음을 유성음화함"], "answerText": "연인두 폐쇄 부전(VPI) 여부에 대한 비인두내시경/투시검사 의뢰 후 구조적 교정과 보상조음 교정 병행", "explanation": "비강 누출(nasal air emission)은 VPI의 징후이므로 이비인후과/성형외과 협진을 통한 구조적 평가·교정과 보상조음(성문파열음) 제거 치료를 병행해야 합니다.", "terms": [{"term": "VPI", "desc": "Velopharyngeal Insufficiency(연인두 폐쇄 부전). 연구개와 인두벽의 폐쇄가 불완전하여 과비음과 비강 누출이 생기는 상태입니다."}, {"term": "nasalance", "desc": "비음도. 비음측정기로 측정한 비강 음향에너지 비율(%)입니다."}]}, {"id": 107, "round": 2, "period": "2교시", "subject": "조음음운장애", "subjNum": 7, "question": "구개열 아동의 보상조음(Compensatory articulation) 중 '인두마찰음(Pharyngeal fricative)'이 나타나는 조음기전과 교정 방법으로 옳은 것은?", "choices": ["구강 내 공기압 부족을 보상하기 위해 혀뿌리를 후인두벽에 근접시켜 마찰을 일으키는 오류로, 거울이나 빨대를 이용해 기류를 구강 전방으로 유도한다", "입술을 과도하게 오므려 양순에서 마찰을 일으키는 오류로 입술 테이핑을 실시한다", "연구개를 과도하게 거상시켜 저비음을 유발하므로 비강 흡입 훈련을 한다", "혀끝을 윗잇몸 뒤에 강하게 대어 치경파열음을 산출하므로 혀를 후방화시킨다", "성대를 완전히 외전시켜 무성음화하므로 밀기 기법을 적용한다"], "answerText": "구강 내 공기압 부족을 보상하기 위해 혀뿌리를 후인두벽에 근접시켜 마찰을 일으키는 오류로, 거울이나 빨대를 이용해 기류를 구강 전방으로 유도한다", "explanation": "구개열 환자는 연인두 폐쇄 부전으로 구강압 형성이 어려우면 압력이 형성되는 성문이나 인두 부위로 조음 위치를 후방화(성문파열음, 인두마찰음)하므로, 전방 구강 기류 유도와 촉각·시각 단서로 조음 위치를 앞쪽으로 이동시켜야 합니다.", "terms": [{"term": "Compensatory articulation", "desc": "보상조음. 연인두 폐쇄 부전으로 구강 내 공기압을 만들지 못할 때 성문이나 인두 등 후방 부위에서 자음을 대치 산출하는 학습된 조음 오류입니다."}]}, {"id": 108, "round": 2, "period": "2교시", "subject": "조음음운장애", "subjNum": 8, "question": "다수의 음운변동을 동시에 보이는 심한 음운장애 아동에게 Hodson과 Paden의 '순환적 접근법(Cycles Approach)'을 적용할 때 준수해야 할 핵심 원칙은?", "choices": ["한 목표 음운 패턴을 100% 숙달할 때까지 기다리지 않고, 일정 시간(예: 주당 1개 패턴, 사이클당 5~16시간) 동안 순환하며 여러 목표 패턴을 차례로 자극한다", "한 가지 음운변동이 자발화에서 95% 이상 완전히 정착되기 전에는 절대 다음 패턴으로 넘어가지 않는다", "한 회기 내에 아동이 보이는 모든 음운변동 10가지를 무작위로 동시에 교정한다", "청각적 폭격(auditory bombardment) 단계를 생략하고 오직 쓰기 연습만 진행한다", "비자극성 음소는 영구히 배제하고 이미 정조음하는 음소만 반복 훈련한다"], "answerText": "한 목표 음운 패턴을 100% 숙달할 때까지 기다리지 않고, 일정 시간(예: 주당 1개 패턴, 사이클당 5~16시간) 동안 순환하며 여러 목표 패턴을 차례로 자극한다", "explanation": "순환적 접근법(Cycles Approach)은 아동의 음운 습득이 점진적으로 이루어진다는 전제하에, 각 목표 음운패턴을 정해진 시간만큼 순환 노출시켜 음운체계 전반의 재조직화를 촉진합니다.", "terms": [{"term": "Cycles Approach", "desc": "순환적 접근법. 여러 목표 음운 패턴을 일정 기간 단위로 순환하며 청각적 폭격과 산출 연습을 반복하는 심한 음운장애 중재법입니다."}]}, {"id": 109, "round": 2, "period": "2교시", "subject": "조음음운장애", "subjNum": 9, "question": "변별자질 접근법(Distinctive Feature Approach)에 입각하여 자음 오류를 분석할 때, 파열음(/ㄷ/)을 마찰음(/ㅅ/)으로 대치하거나 마찰음을 파열음으로 대치하는 오류와 가장 직접 관련된 자질은?", "choices": ["[±지속성(Continuant)] 자질", "[±비음성(Nasal)] 자질", "[±전방성(Anterior)] 자질", "[±설정성(Coronal)] 자질", "[±원순성(Round)] 자질"], "answerText": "[±지속성(Continuant)] 자질", "explanation": "구강 내 기류를 완전히 차단하는 파열음은 [-지속성(-continuant)], 좁은 틈을 통해 기류를 지속적으로 내보내는 마찰음은 [+지속성(+continuant)] 자질로 구별됩니다.", "terms": [{"term": "Distinctive Feature", "desc": "변별자질. 음소를 구성하는 최소의 음운론적 속성([±지속성], [±비음성], [±전방성] 등)으로, 한 자질을 교정하면 동일 자질을 공유하는 다른 음소로 일반화됩니다."}]}, {"id": 110, "round": 2, "period": "2교시", "subject": "조음음운장애", "subjNum": 10, "question": "음성언어산출의 '동시조음(Coarticulation)' 현상이 조음치료의 문맥(context) 선정에 활용되는 원리로 가장 적절한 것은?", "choices": ["목표 음소와 조음 위치나 방법이 유사한 인접 모음·자음(촉진 문맥, facilitating context)을 결합하여 목표 음소의 정조음 산출을 쉽게 유도한다", "동시조음은 병리적 조음 오류이므로 모든 음절 사이에 1초씩 휴지를 두어 제거한다", "연구개음 /ㄱ/을 유도할 때는 혀를 가장 앞으로 당기는 전설 고모음 /이/만 결합한다", "치경음 /ㅅ/을 유도할 때는 양순 원순모음 /우/와 결합해야 혀끝 거상이 가장 쉽다", "문맥 효과는 존재하지 않으므로 어떤 모음과 결합해도 정조음률은 동일하다"], "answerText": "목표 음소와 조음 위치나 방법이 유사한 인접 모음·자음(촉진 문맥, facilitating context)을 결합하여 목표 음소의 정조음 산출을 쉽게 유도한다", "explanation": "동시조음은 인접 음소가 서로 조음 움직임에 영향을 주는 정상적 현상으로, 예컨대 후설모음 /우, 오/는 연구개음 /ㄱ/의 혀 후방 거상을 촉진하고, 전설모음 /이/는 치경음 /ㅅ/의 전방 조음을 돕습니다.", "terms": [{"term": "Coarticulation", "desc": "동시조음. 연속 발화 시 인접한 음소들의 조음 운동이 시간적으로 중첩되어 서로의 조음 위치나 방법에 영향을 미치는 현상입니다."}]}, {"id": 111, "round": 3, "period": "2교시", "subject": "조음음운장애", "subjNum": 11, "question": "심한 음운장애 아동에게 '최대대립쌍(Maximal Oppositions) 접근법'을 적용할 때 목표음과 대조음 쌍을 선정하는 기준으로 옳은 것은?", "choices": ["아동이 이미 정조음할 수 있는 음소와 목표 음소 간에 조음 위치·방법·유무성 등 여러 변별자질이 최대로 차이나는 쌍을 선택한다", "조음 위치와 방법이 동일하고 오직 자질 하나만 차이나는 두 개의 오조음 음소를 짝짓는다", "아동이 전혀 산출하지 못하는 두 개의 비자극성 음소만을 대조 쌍으로 구성한다", "발달적으로 가장 일찍 습득되는 양순파열음만을 모든 아동에게 고정 적용한다", "의미 변별이 없는 무의미 음절 쌍을 사용하여 어휘 의미의 간섭을 차단한다"], "answerText": "아동이 이미 정조음할 수 있는 음소와 목표 음소 간에 조음 위치·방법·유무성 등 여러 변별자질이 최대로 차이나는 쌍을 선택한다", "explanation": "최대대립쌍 접근법은 아동이 이미 알고 있는 음소와 목표 음소를 짝짓되 다수의 변별자질이 최대로 차이나게 구성하여 음운체계 전반의 광범위한 일반화를 유도합니다.", "terms": [{"term": "Maximal Oppositions", "desc": "최대대립쌍 접근법. 기존 정조음 음소와 목표 음소 간에 다수의 변별자질이 대조되도록 쌍을 구성하는 복잡성 기반 중재법입니다."}]}, {"id": 112, "round": 3, "period": "2교시", "subject": "조음음운장애", "subjNum": 12, "question": "한국어 음운변동 분석에서 '할머니'를 [함머니]로, '신문'을 [심문]으로 발음하는 현상에 해당하는 음운변동 유형은?", "choices": ["조음 위치 동화(Assimilation - 양순음화)", "조음 방법 동화(비음화)", "어두 초성 생략(Initial consonant deletion)", "긴장음화(Tensification / 경음화)", "유음의 활음화(Gliding of liquids)"], "answerText": "조음 위치 동화(Assimilation - 양순음화)", "explanation": "치경비음 /ㄴ/이 뒤따르는 양순비음 /ㅁ/의 조음 위치에 동화되어 동일한 양순비음 /ㅁ/으로 바뀌는 현상은 '조음 위치 동화(양순음화)'입니다. (참고: '국물 → [궁물]'은 조음 방법 동화인 비음화입니다.)", "terms": [{"term": "Assimilation", "desc": "동화. 한 음소가 인접한 다른 음소의 조음 위치나 조음 방법의 영향을 받아 닮아가는 음운변동입니다."}]}, {"id": 113, "round": 3, "period": "2교시", "subject": "조음음운장애", "subjNum": 13, "question": "아동기 말실행증(Childhood Apraxia of Speech, CAS)의 핵심 진단 표지(diagnostic markers) 세 가지로 가장 널리 합의된 조합은?", "choices": ["① 반복 산출 시 자음·모음의 비일관적 오류, ② 음소·음절 간 동시조음 전이(coarticulatory transitions)의 연장 및 단절, ③ 부적절한 운율(강세·억양 이상)", "① 구개열로 인한 비강 누출, ② 성대 결절, ③ 고음역대 감각신경성 난청", "① 일관된 /ㅅ/의 치간음화 왜곡, ② 정상적인 운율, ③ 뛰어난 비단어 따라말하기", "① 혀의 심한 근위축과 근섬유다발수축, ② 침 흘림, ③ 연하 반사 소실", "① 유창한 자곤 발화, ② 청각적 이해 상실, ③ 신조어 남용"], "answerText": "① 반복 산출 시 자음·모음의 비일관적 오류, ② 음소·음절 간 동시조음 전이(coarticulatory transitions)의 연장 및 단절, ③ 부적절한 운율(강세·억양 이상)", "explanation": "미국언어청각협회(ASHA)는 CAS의 핵심 진단 특징으로 ① 반복 시행에서의 비일관적 오류(inconsistent errors), ② 음소·음절 간 조음 전이의 연장 및 단절, ③ 어휘·구문 강세의 부적절한 운율을 제시합니다.", "terms": [{"term": "CAS", "desc": "Childhood Apraxia of Speech(아동기 말실행증). 신경근육 결손 없이 말 운동 계획 및 프로그래밍의 정밀성과 일관성이 손상된 신경학적 아동 말소리장애입니다."}]}, {"id": 114, "round": 3, "period": "2교시", "subject": "조음음운장애", "subjNum": 14, "question": "아동기 말실행증(CAS) 아동을 위한 'DTTC(Dynamic Temporal and Tactile Cueing)' 치료 접근법의 핵심 원리로 옳은 것은?", "choices": ["운동학습 원리(Motor learning principles)에 기반하여 동시 산출(simultaneous production)에서 시작해 시간지연, 촉각·시각 단서를 역동적으로 조절하며 목표 단어의 움직임 제스처를 훈련한다", "고립된 무의미 자음 하나를 6개월간 반복한 뒤에만 단어를 도입한다", "시각·촉각 단서를 완전히 배제하고 청각적 설명만으로 조음 위치를 가르친다", "매 시행마다 100% 즉각적인 지식 결과 피드백(KR)을 치료 끝까지 유지한다", "목표 어휘 100개를 한 회기에 1번씩만 무작위로 노출시킨다"], "answerText": "운동학습 원리(Motor learning principles)에 기반하여 동시 산출(simultaneous production)에서 시작해 시간지연, 촉각·시각 단서를 역동적으로 조절하며 목표 단어의 움직임 제스처를 훈련한다", "explanation": "Strand의 DTTC는 심한 CAS 아동을 위해 동시 산출(함께 말하기) → 입모양 단서 → 시간지연 모방 → 자발 산출로 단서 수준을 실시간 조절(shaping)하며 소수의 기능적 핵심 어휘를 집중 반복 연습합니다.", "terms": [{"term": "DTTC", "desc": "Dynamic Temporal and Tactile Cueing(역동적 시간 및 촉각 단서 기법). 아동기 말실행증(CAS) 치료를 위한 근거기반 운동학습 중재법입니다."}]}, {"id": 115, "round": 3, "period": "2교시", "subject": "조음음운장애", "subjNum": 15, "question": "조음기관의 교대운동속도(DDK: AMR 및 SMR) 평가에서 아동이 /퍼/, /터/, /커/(AMR)는 비교적 빠르게 반복하나 /퍼터커/(SMR) 연속 전환에서 음절 순서가 뒤섞이고 속도가 현저히 느려졌다. 이는 무엇을 시사하는가?", "choices": ["단순 근육 반복 능력보다 서로 다른 조음 위치 간의 순차적 운동 계획 및 전환(motor sequencing/programming)의 결함(말실행증 등)", "양측 순음근(/퍼/)의 완전한 하운동신경원 마비", "구개범장근의 구조적 파열로 인한 저비음", "청각적 고주파수 변별력만의 단독 결함", "성문하압의 과잉으로 인한 변성발성장애"], "answerText": "단순 근육 반복 능력보다 서로 다른 조음 위치 간의 순차적 운동 계획 및 전환(motor sequencing/programming)의 결함(말실행증 등)", "explanation": "AMR(교대운동속도: /퍼퍼퍼/)은 단일 조음기관의 최대 반복 속도를, SMR(일련운동속도: /퍼터커/)은 양순-치경-연구개로 조음 위치를 빠르게 전환하는 운동 프로그래밍 능력을 평가합니다.", "terms": [{"term": "DDK", "desc": "Diadochokinesis(조음교대운동). AMR(단일 음절 반복)과 SMR(/퍼터커/ 연속 음절 전환)을 통해 조음기관의 운동 속도와 협응·계획 능력을 평가합니다."}]}, {"id": 116, "round": 4, "period": "2교시", "subject": "조음음운장애", "subjNum": 16, "question": "한국어 조음음운평가(U-TAP)에서 만 3세 2개월 아동이 보인 오류 패턴 중 해당 연령에서 '비발달적(비전형적) 음운변동'에 해당하여 우선 중재가 필요한 것은?", "choices": ["초성 자음 생략(Initial consonant deletion: 예: '사과' → [아과])", "유음의 활음화 또는 생략(예: '라면' → [야면] 또는 [아면])", "파찰음의 파열음화(예: '자전거' → [다전거])", "어말 종성 생략의 간헐적 출현(예: '가방' → [가바])", "치경마찰음의 파열음화(예: '사탕' → [다탕])"], "answerText": "초성 자음 생략(Initial consonant deletion: 예: '사과' → [아과])", "explanation": "어두 초성 자음 생략(ICD)은 전형적 발달 아동에게 거의 나타나지 않는 비전형적 음운변동으로, 명료도를 심각하게 저해하므로 우선 중재해야 합니다.", "terms": [{"term": "U-TAP", "desc": "우리말 조음·음운 평가. 단어 및 문장 수준에서 자음·모음 정확도와 음운변동을 분석하는 표준화 검사입니다."}]}, {"id": 117, "round": 4, "period": "2교시", "subject": "조음음운장애", "subjNum": 17, "question": "심한 조음음운장애 아동의 음운체계 재조직화를 위해 '다중대립쌍(Multiple Oppositions) 접근법'을 적용하는 대상자 선정 조건과 원리로 옳은 것은?", "choices": ["아동이 하나의 대치음(예: [ㄷ])으로 여러 목표 음소(/ㅅ, ㅈ, ㅊ, ㄱ/)를 광범위하게 붕괴(phoneme collapse)시켜 산출할 때, 대치음과 여러 목표음을 동시에 대조시킨다", "오직 하나의 음소(/ㄹ/)만 왜곡하는 경미한 학령기 아동에게 적용한다", "아동이 이미 정조음하는 두 음소만을 짝지어 청각 훈련을 한다", "음소 붕괴 현상이 전혀 없는 정상 발달 아동에게만 적용한다", "모든 목표 음소를 무의미 음절로 변환하여 의미 변별을 제거한다"], "answerText": "아동이 하나의 대치음(예: [ㄷ])으로 여러 목표 음소(/ㅅ, ㅈ, ㅊ, ㄱ/)를 광범위하게 붕괴(phoneme collapse)시켜 산출할 때, 대치음과 여러 목표음을 동시에 대조시킨다", "explanation": "Williams의 다중대립쌍 접근법은 하나의 대치음으로 다수의 성인 목표 음소가 합쳐져 버린 '음소 붕괴(phoneme collapse)' 현상을 보이는 중등도~심도 음운장애 아동에게 매우 효과적입니다.", "terms": [{"term": "phoneme collapse", "desc": "음소 붕괴. 아동이 여러 개의 서로 다른 성인 목표 음소를 단 하나의 대치음으로 통일하여 산출함으로써 다수의 동음이의어가 발생하는 음운장애 현상입니다."}]}, {"id": 118, "round": 4, "period": "2교시", "subject": "조음음운장애", "subjNum": 18, "question": "핵심어휘 접근법(Core Vocabulary Approach)이 가장 적합한 말소리장애 하위 유형과 치료 절차로 옳은 것은?", "choices": ["음운 계획 결함으로 동일 단어를 말할 때마다 다르게 산출하는 비일관적 음운장애(Inconsistent phonological disorder) 아동에게 기능적 핵심어휘 50~70개를 일관되게 산출하도록 집중 훈련한다", "설소대 단축증으로 /ㄹ/만 왜곡하는 아동에게 혀 스트레칭만 시킨다", "구개열로 인한 과비음 아동에게 비음도를 높이는 훈련을 한다", "일관되게 /ㅅ/을 /ㄷ/으로 대치하는 아동에게 최소대립쌍만 적용한다", "청각장애 아동에게 수어 단어 100개를 암기시킨다"], "answerText": "음운 계획 결함으로 동일 단어를 말할 때마다 다르게 산출하는 비일관적 음운장애(Inconsistent phonological disorder) 아동에게 기능적 핵심어휘 50~70개를 일관되게 산출하도록 집중 훈련한다", "explanation": "Dodd의 분류에 따른 비일관적 음운장애 아동은 특정 음운규칙 오류보다 단어 전체의 음운 계획 생성이 불안정하므로, 일상에서 자주 쓰는 핵심어휘 목록을 선정해 매번 일관된 형태로 산출하도록 훈련합니다.", "terms": [{"term": "Core Vocabulary Approach", "desc": "핵심어휘 접근법. 비일관적 오류를 보이는 음운장애 아동을 위해 기능적 핵심 단어 목록의 일관된 조음 산출을 확립하는 중재법입니다."}]}, {"id": 119, "round": 4, "period": "2교시", "subject": "조음음운장애", "subjNum": 19, "question": "파열음의 음향학적 단서 중 '성대진동시작시간(Voice Onset Time, VOT)'에 대한 설명으로 옳은 것은?", "choices": ["폐쇄된 조음기관이 개방(파열)되는 순간부터 후속 모음의 성대 진동이 시작되는 순간까지의 시간 간격(ms)이다", "모음이 끝난 뒤 다음 자음이 시작될 때까지의 침묵 시간이다", "비음 산출 시 연구개가 하강하는 데 걸리는 물리적 시간이다", "성대가 1초 동안 진동하는 횟수를 헤르츠(Hz)로 나타낸 값이다", "입술이 닫혀 있는 폐쇄 지속시간만을 의미한다"], "answerText": "폐쇄된 조음기관이 개방(파열)되는 순간부터 후속 모음의 성대 진동이 시작되는 순간까지의 시간 간격(ms)이다", "explanation": "VOT는 파열 개방(release burst) 시점을 0ms로 기준 삼아 성대 진동이 시작되는 시점까지의 시간으로, 한국어 파열음의 평음·경음·격음 변별 및 마비말장애·실어증·난청의 조음 타이밍 연구에 핵심적으로 쓰입니다.", "terms": [{"term": "VOT", "desc": "Voice Onset Time(성대진동시작시간). 파열음 개방 순간과 후속 모음의 성대 진동 개시 시점 사이의 시간 간격(ms)입니다."}]}, {"id": 120, "round": 4, "period": "2교시", "subject": "조음음운장애", "subjNum": 20, "question": "학령전기 아동의 말 명료도(Speech intelligibility) 발달 기준(Coplan & Gleason 등)에 비추어 정밀 언어평가가 필요한 기준으로 가장 옳은 것은?", "choices": ["만 4세(48개월)가 되었음에도 친숙하지 않은 낯선 청자가 아동의 자발화를 50% 미만으로만 이해하는 경우", "만 2세 아동의 자발화를 낯선 청자가 100% 완벽히 이해하지 못하는 경우", "만 3세 아동이 /ㄹ/과 /ㅆ/을 완벽하게 발음하지 못하는 경우", "만 5세 아동의 자발화를 낯선 청자가 95% 이상 이해하는 경우", "생후 18개월 영아의 옹알이를 부모가 50% 정도만 알아듣는 경우"], "answerText": "만 4세(48개월)가 되었음에도 친숙하지 않은 낯선 청자가 아동의 자발화를 50% 미만으로만 이해하는 경우", "explanation": "일반적으로 만 2세에는 약 50%, 만 3세에는 약 75%, 만 4세에는 낯선 청자도 90~100% 가까이 아동의 말을 이해할 수 있어야 하므로, 만 4세에 낯선 청자 기준 명료도가 현저히 낮다면 즉각 평가가 필요합니다.", "terms": [{"term": "Speech intelligibility", "desc": "말 명료도. 청자가 화자의 발화 내용을 정확하게 알아듣고 이해하는 정도(%)입니다."}]}, {"id": 121, "round": 5, "period": "2교시", "subject": "조음음운장애", "subjNum": 21, "question": "감각신경성 난청 아동의 조음음운 특성으로 흔히 관찰되는 오류가 아닌 것은?", "choices": ["치경마찰음(/ㅅ, ㅆ/) 및 파찰음(/ㅈ, ㅊ/)의 정조음률이 유성 모음이나 양순음보다 월등히 높다", "고주파수 음향 에너지가 약한 마찰음의 생략 또는 왜곡이 빈번히 나타난다", "이중모음의 단모음화 및 모음 공간의 중화 현상이 관찰된다", "조음 위치가 시각적으로 드러나는 양순음이 연구개음보다 일찍 습득된다", "청각적 자기 모니터링 제한으로 비음화 및 발화 속도 지연이 동반된다"], "answerText": "치경마찰음(/ㅅ, ㅆ/) 및 파찰음(/ㅈ, ㅊ/)의 정조음률이 유성 모음이나 양순음보다 월등히 높다", "explanation": "감각신경성 난청 아동은 고주파수 에너지가 집중된 마찰음·파찰음의 오류율이 가장 높고, 저주파수·시각적 단서가 명확한 모음과 양순음이 상대적으로 잘 보존됩니다.", "terms": [{"term": "vowel space", "desc": "모음 공간. F1과 F2로 형성되는 음향학적 면적으로, 난청 시 모음 변별력이 떨어져 공간이 축소(중화)됩니다."}]}, {"id": 122, "round": 5, "period": "2교시", "subject": "조음음운장애", "subjNum": 22, "question": "비음측정기(Nasometer)를 활용한 비음도(Nasalance) 평가에서 정상 화자의 비음도 점수가 가장 높게 산출되어야 하는 검사 문장 자극은?", "choices": ["비음 자음(/ㅁ, ㄴ, ㅇ/)이 다수 포함된 비음 문장(Nasal sentences: 예: '엄마가 밤나무 밑에서 만두를 먹는다')", "비음이 전혀 포함되지 않은 구강 압력자음 위주의 문장(예: '바다가 파랗다')", "모든 모음을 생략하고 무성 파열음만 나열한 자극", "숨을 참은 상태에서 입술만 움직이는 무음 자극", "코를 손가락으로 완전히 막고 산출하는 구강 문장"], "answerText": "비음 자음(/ㅁ, ㄴ, ㅇ/)이 다수 포함된 비음 문장(Nasal sentences: 예: '엄마가 밤나무 밑에서 만두를 먹는다')", "explanation": "정상 연인두 기능을 가진 화자는 구강 문장에서는 낮은 비음도(약 10~15% 내외)를, 비음이 집중된 문장에서는 높은 비음도(약 50~60% 이상)를 보여야 하며, 구강 문장에서도 비음도가 비정상적으로 높으면 과비음(VPI 등)을 의심합니다.", "terms": [{"term": "Nasometer", "desc": "비음측정기. 구강 마이크와 비강 마이크 사이의 분리판을 통해 비강과 구강의 음향 에너지 비율(비음도)을 객관적으로 측정하는 장비입니다."}]}, {"id": 123, "round": 5, "period": "2교시", "subject": "조음음운장애", "subjNum": 23, "question": "조음음운장애 중재에서 '복잡성 접근법(Complexity Approach, Gierut)'이 전통적 발달 접근법과 대조되는 가장 핵심적인 치료 목표 선정 원리는?", "choices": ["발달적으로 늦게 습득되고 비자극적(non-stimulable)이며 유표적(marked)인 더 복잡한 음소를 먼저 치료하면, 치료하지 않은 덜 복잡한 음소로까지 광범위한 일반화가 일어난다", "발달적으로 가장 일찍 습득되는 쉬운 음소만 평생 반복하여 복잡한 음소를 피한다", "아동이 이미 정조음하는 음소만 치료 대상으로 선정한다", "한 회기에 가장 단순한 모음 /아/ 하나만을 50분간 연습한다", "일반화는 절대 일어나지 않으므로 모든 음소를 하나씩 개별적으로 10년에 걸쳐 치료한다"], "answerText": "발달적으로 늦게 습득되고 비자극적(non-stimulable)이며 유표적(marked)인 더 복잡한 음소를 먼저 치료하면, 치료하지 않은 덜 복잡한 음소로까지 광범위한 일반화가 일어난다", "explanation": "복잡성 접근법은 함의적 보편성(implicational universals)에 근거하여, 더 복잡하고 유표적인 음소(예: 마찰음, 유음, 자음군 등)를 치료하면 그보다 단순한 무표적 음소(파열음 등)로의 하향식(top-down) 일반화가 촉진된다고 봅니다.", "terms": [{"term": "Complexity Approach", "desc": "복잡성 접근법. 발달적으로 늦게 습득되고 비자극적인 복잡한 음소를 치료 목표로 선정하여 단순 음소로의 광범위한 음운 일반화를 유도하는 이론입니다."}]}, {"id": 124, "round": 5, "period": "2교시", "subject": "조음음운장애", "subjNum": 24, "question": "운동학습 원리(Motor Learning Principles)를 조음치료에 적용할 때, 습득된 조음 기술의 '장기적 파지(retention) 및 일반화(transfer)'를 극대화하기 위한 피드백 제공 방식은?", "choices": ["훈련 초기(습득 단계)에는 빈번한 수행 결과 피드백(KP)을 주다가, 점차 피드백 빈도를 줄이고(faded feedback) 지연된 지식 결과 피드백(KR)으로 전환한다", "치료 첫날부터 마지막 날까지 매 시행마다 100% 즉각적이고 상세한 수행 피드백만을 제공한다", "치료 전 과정에서 언어적 피드백을 단 한 번도 제공하지 않는다", "무작위 연습(random practice)을 배제하고 끝까지 동일 음절만 묶음 연습(blocked practice)한다", "아동이 스스로 자신의 조음 정오를 판단하는 자기평가 기회를 원천 차단한다"], "answerText": "훈련 초기(습득 단계)에는 빈번한 수행 결과 피드백(KP)을 주다가, 점차 피드백 빈도를 줄이고(faded feedback) 지연된 지식 결과 피드백(KR)으로 전환한다", "explanation": "운동학습 연구(Schmidt 등)에 따르면, 훈련 후반부에는 빈도를 낮춘 지연 피드백(KR)과 무작위 연습(random practice)을 적용해야 화자 스스로 내부 오류 탐지 기제를 활성화하여 장기 유지와 일반화가 극대화됩니다.", "terms": [{"term": "KR / KP", "desc": "Knowledge of Results(결과 지식: 정오 여부 피드백)와 Knowledge of Performance(수행 지식: 조음기관 움직임에 대한 구체적 피드백)를 뜻하는 운동학습 용어입니다."}]}, {"id": 125, "round": 5, "period": "2교시", "subject": "조음음운장애", "subjNum": 25, "question": "설소대 단축증(Ankyloglossia)을 동반한 아동의 조음 평가 시, 설소대 단축으로 인해 가장 직접적인 영향을 받을 수 있으나 보상적 조음으로 정조음이 가능한 음소는?", "choices": ["치경음(/ㄴ, ㄷ, ㅌ, ㄹ/) 및 경구개음(/ㅈ, ㅊ/) - 혀끝 거상이 제한되더라도 하악 거상이나 혀몸 보상 움직임으로 정상 음향 산출이 가능한 경우가 많다", "양순파열음(/ㅂ, ㅃ, ㅍ/) - 입술 접촉이 혀끝 설소대에 의해 완전히 차단된다", "성문마찰음(/ㅎ/) - 설소대가 성대 외전을 물리적으로 방해한다", "연구개비음(/ㅇ/) - 연구개 하강이 설소대 길이에 의해 결정된다", "원순모음(/우, 오/) - 입술 돌출이 설소대에 의해 불가능해진다"], "answerText": "치경음(/ㄴ, ㄷ, ㅌ, ㄹ/) 및 경구개음(/ㅈ, ㅊ/) - 혀끝 거상이 제한되더라도 하악 거상이나 혀몸 보상 움직임으로 정상 음향 산출이 가능한 경우가 많다", "explanation": "설소대 단축증은 혀끝의 상방 거상을 제한하여 치경음(/ㄹ, ㅅ, ㄴ, ㄷ/ 등) 산출에 영향을 줄 수 있으나, 많은 아동이 턱의 위치 조절이나 혀몸을 이용한 보상 조음으로 정상적인 말소리를 산출하므로 수술 여부는 조음 평가와 기능적 제한을 신중히 고려해 결정해야 합니다.", "terms": [{"term": "Ankyloglossia", "desc": "설소대 단축증. 설소대가 짧거나 혀끝에 가깝게 부착되어 혀의 거상 및 전방 움직임이 제한되는 상태입니다."}]}, {"id": 126, "round": 1, "period": "2교시", "subject": "언어재활현장실무", "subjNum": 1, "question": "장애인복지법 및 언어재활사 윤리규정에 비추어 볼 때, 언어재활사가 임상 현장에서 준수해야 할 법적·윤리적 의무로 옳지 않은 것은?", "choices": ["보호자의 동의가 없더라도 타 기관 치료사와 자유롭게 내담자의 진료기록과 검사 원점수를 공유한다", "업무상 알게 된 대상자의 장애 상태 및 개인정보에 대해 비밀을 유지한다", "평가 및 중재 계획 수립 시 대상자와 보호자에게 충분히 설명하고 동의를 구한다", "전문적 역량 범위를 벗어나는 연하장애나 신경학적 이상 의심 시 관련 전문의에게 의뢰한다", "중재 회기별 진전 기록(SOAP 노트 등)을 객관적이고 정확하게 작성·보관한다"], "answerText": "보호자의 동의가 없더라도 타 기관 치료사와 자유롭게 내담자의 진료기록과 검사 원점수를 공유한다", "explanation": "장애인복지법 제75조(비밀누설의 금지) 및 개인정보보호법에 따라 법정대리인의 명시적 동의 없이 타 기관이나 제3자에게 진료기록 및 검사 원점수를 공유할 수 없습니다.", "terms": [{"term": "SOAP 노트", "desc": "Subjective(주관적 보고), Objective(객관적 수행 데이터), Assessment(평가 및 해석), Plan(차기 치료 계획)의 임상 경과 기록 형식입니다."}]}, {"id": 127, "round": 1, "period": "2교시", "subject": "언어재활현장실무", "subjNum": 2, "question": "장애인복지법상 1급 언어재활사의 자격 기준 및 업무 범위에 관한 설명으로 가장 옳은 것은?", "choices": ["2급 언어재활사 자격을 취득한 후 언어재활기관에서 일정 기간(학사 3년, 석사 1년 이상) 재직한 경력을 갖추고 1급 국가시험에 합격하여 보건복지부장관의 자격증을 발급받는다", "고등교육법에 따른 전문학사 졸업 직후 경력 없이 바로 1급 국가시험에 응시할 수 있다", "1급 언어재활사는 의사의 처방 없이 단독으로 후두 폴립 절제술 및 보톡스 주사를 시술할 수 있다", "언어재활사 자격증은 타인에게 대여하거나 양도할 수 있으며 형사처벌 대상이 아니다", "1급 언어재활사는 2급 언어재활사와 달리 보수교육 이수 의무가 전면 면제된다"], "answerText": "2급 언어재활사 자격을 취득한 후 언어재활기관에서 일정 기간(학사 3년, 석사 1년 이상) 재직한 경력을 갖추고 1급 국가시험에 합격하여 보건복지부장관의 자격증을 발급받는다", "explanation": "장애인복지법 시행령에 따라 1급 언어재활사는 2급 자격 취득 후 학사 3년(석사 1년) 이상의 언어재활기관 재직 경력을 충족하고 1급 국가시험에 합격해야 하며, 모든 언어재활사는 연간 보수교육 이수 및 자격증 대여 금지 의무를 집니다.", "terms": [{"term": "보수교육", "desc": "언어재활사의 자질 향상과 최신 임상 역량 유지를 위해 장애인복지법에 따라 매년 이수해야 하는 법정 의무 교육입니다."}]}, {"id": 128, "round": 1, "period": "2교시", "subject": "언어재활현장실무", "subjNum": 3, "question": "초기 면담(Intake interview)에서 언어재활사가 보호자와 신뢰 관계(라포)를 형성하고 정확한 병력을 수집하기 위한 면담 기법으로 가장 적절한 것은?", "choices": ["개방형 질문(open-ended questions)으로 보호자의 주호소와 걱정을 충분히 경청한 뒤, 구체적 발달 이정표 확인을 위해 폐쇄형 질문을 적절히 병행한다", "면담 시작과 동시에 폐쇄형 질문 50개만 빠르게 읽어 내려가며 보호자의 부가 설명을 차단한다", "전문 의학·음운학 용어를 최대한 많이 사용하여 치료사의 권위를 과시한다", "보호자의 양육 태도를 즉각 비판하며 언어지연의 책임이 부모에게 있음을 강조한다", "문화적·언어적 배경 차이는 평가 결과에 영향을 주지 않으므로 질문을 생략한다"], "answerText": "개방형 질문(open-ended questions)으로 보호자의 주호소와 걱정을 충분히 경청한 뒤, 구체적 발달 이정표 확인을 위해 폐쇄형 질문을 적절히 병행한다", "explanation": "효과적인 초기 면담은 개방형 질문으로 보호자의 관점과 주호소(chief complaint)를 파악하고, 반영적 경청으로 공감하며, 세부 병력 확인을 위해 폐쇄형 질문을 보완하는 방식입니다.", "terms": [{"term": "Intake interview", "desc": "초기 면담. 내담자의 주호소, 발달력, 의뢰 사유, 가족 환경, 보호자의 기대를 파악하기 위해 평가 전에 실시하는 첫 임상 면담입니다."}]}, {"id": 129, "round": 1, "period": "2교시", "subject": "언어재활현장실무", "subjNum": 4, "question": "발달재활서비스(바우처) 제공기관에서 근무하는 언어재활사가 서비스 제공 기록 및 급여 청구 시 준수해야 할 윤리적·행정적 원칙으로 옳은 것은?", "choices": ["실제 대면(또는 승인된 비대면) 언어재활 서비스를 제공한 일시와 시간, 중재 내용을 사실대로 기록하고 서명해야 한다", "대상자가 결석하여 치료를 제공하지 않았으나 보호자 양해하에 출석한 것으로 허위 결제한다", "동일 시간대에 5명의 아동을 동시에 방치하면서 각각 1:1 개별 치료를 제공한 것으로 청구한다", "치료 일지를 연말에 한꺼번에 동일 문구로 복사·붙여넣기 하여 작성한다", "대상자의 발달재활서비스 바우처 카드를 기관 금고에 영구 보관하며 임의 결제한다"], "answerText": "실제 대면(또는 승인된 비대면) 언어재활 서비스를 제공한 일시와 시간, 중재 내용을 사실대로 기록하고 서명해야 한다", "explanation": "서비스 미제공 허위 결제, 바우처 카드 불법 소지, 허위 기록 작성은 사회서비스 이용 및 이용권 관리에 관한 법률 위반으로 행정처분 및 형사처벌 대상입니다.", "terms": [{"term": "발달재활서비스", "desc": "성장기 장애아동의 인지, 의사소통, 적응행동 및 감각·운동 등의 기능 향상과 행동 발달을 지원하기 위해 국가·지자체가 바우처로 지원하는 서비스입니다."}]}, {"id": 130, "round": 1, "period": "2교시", "subject": "언어재활현장실무", "subjNum": 5, "question": "다학제 팀(Multidisciplinary / Interdisciplinary team) 협력 모델 중 학제 간 팀(Interdisciplinary team) 접근의 가장 큰 특징은?", "choices": ["의사, 언어재활사, 작업치료사, 물리치료사, 특수교사 등 각 전문가가 개별 평가를 실시한 후 정기적인 팀 회의를 통해 통합된 단일 중재 목표와 계획을 공동 수립한다", "각 전문가가 서로 전혀 소통하지 않고 독립적으로 각자의 치료 계획만을 실행한다", "오직 한 명의 전문가가 모든 영역의 평가와 치료를 단독으로 수행한다", "보호자는 팀 의사결정 과정에서 완전히 배제되어 통보만 받는다", "팀 회의 없이 각자 작성한 보고서를 별도 봉투에 담아 타 기관으로 발송한다"], "answerText": "의사, 언어재활사, 작업치료사, 물리치료사, 특수교사 등 각 전문가가 개별 평가를 실시한 후 정기적인 팀 회의를 통해 통합된 단일 중재 목표와 계획을 공동 수립한다", "explanation": "Interdisciplinary team은 각 분야 전문가가 전문성을 유지하면서도 정기적 소통과 공동 목표 설정을 통해 대상자 중심의 통합 중재를 제공하는 가장 이상적인 임상 팀 모델입니다.", "terms": [{"term": "Interdisciplinary team", "desc": "학제 간 팀. 다양한 분야의 전문가들이 각자의 전문적 평가를 바탕으로 정기적인 협의를 거쳐 공동의 통합 치료 계획을 수립·실행하는 협력 체계입니다."}]}, {"id": 131, "round": 2, "period": "2교시", "subject": "언어재활현장실무", "subjNum": 6, "question": "표준화 언어검사 도구의 심리측정적 특성을 해석할 때 민감도(sensitivity)와 특이도(specificity)에 대한 설명으로 옳은 것은?", "choices": ["민감도가 높을수록 실제 언어장애가 있는 아동을 장애로 정확히 판별해 내어 위음성(false negative)이 줄어든다", "특이도가 높을수록 정상 발달 아동을 언어장애로 오진할 확률이 높아진다", "민감도와 특이도는 검사자 간 신뢰도와 동일한 개념이다", "선별검사에서는 장애 아동을 놓치지 않기 위해 민감도보다 특이도가 훨씬 중요하다", "절단점을 엄격하게 낮추면(-2.0 SD 이하) 민감도는 상승하고 특이도는 하락한다"], "answerText": "민감도가 높을수록 실제 언어장애가 있는 아동을 장애로 정확히 판별해 내어 위음성(false negative)이 줄어든다", "explanation": "민감도는 실제 장애 집단을 장애로 정확히 찾아내는 비율(위음성 최소화), 특이도는 정상 집단을 정상으로 정확히 판별하는 비율(위양성 최소화)입니다.", "terms": [{"term": "민감도", "desc": "Sensitivity. 실제 장애가 있는 대상자를 검사에서 장애로 정확히 판별해 내는 비율입니다."}, {"term": "특이도", "desc": "Specificity. 실제 정상인 대상자를 검사에서 정상으로 정확히 배제하는 비율입니다."}]}, {"id": 132, "round": 2, "period": "2교시", "subject": "언어재활현장실무", "subjNum": 7, "question": "표준화 검사의 점수를 보고할 때 '백분위 점수(Percentile rank)'와 '표준점수(Standard score)'의 해석상 주의점으로 가장 옳은 것은?", "choices": ["백분위 점수는 서열척도이므로 평균 부근(50백분위 근처)에서는 작은 원점수 차이에도 백분위가 크게 변하며, 점수 간 동간성이 보장되지 않는다", "백분위 50점은 전체 문항의 50%를 맞혔다는 정답률(%)을 의미한다", "표준점수는 평균과 표준편차가 고정되어 있지 않아 다른 검사와 비교가 불가능하다", "백분위 16점은 정상 평균을 크게 상회하는 최상위권 수행을 뜻한다", "표준점수 -1.0 SD는 백분위 95점에 해당한다"], "answerText": "백분위 점수는 서열척도이므로 평균 부근(50백분위 근처)에서는 작은 원점수 차이에도 백분위가 크게 변하며, 점수 간 동간성이 보장되지 않는다", "explanation": "백분위 점수는 규준 집단 내에서 상대적 위치(%)를 보여주는 서열척도이므로 평균(50백분위) 밀집 구간에서 원점수 1~2점 차이로 백분위가 급변합니다. 반면 표준점수는 등간척도로 통계적 비교에 적합합니다.", "terms": [{"term": "Percentile rank", "desc": "백분위 점수. 규준 집단에서 특정 원점수 이하에 속하는 대상자의 백분율(%)을 나타내는 상대적 위치 지표입니다."}]}, {"id": 133, "round": 2, "period": "2교시", "subject": "언어재활현장실무", "subjNum": 8, "question": "언어재활 평가 보고서(Diagnostic Evaluation Report) 작성 시 객관성과 전문성을 확보하기 위한 작성 원칙으로 옳지 않은 것은?", "choices": ["보호자의 주관적 추측이나 확인되지 않은 소문을 사실인 것처럼 단정하여 '어머니의 방임으로 인한 언어장애'라고 기재한다", "행동 관찰 내용은 '산만함'이라는 추상적 라벨 대신 '착석 후 2분 이내에 4회 자리에서 일어남'처럼 구체적으로 기술한다", "표준화 검사 결과는 원점수, 백분위, 표준점수(또는 등가연령)와 신뢰구간을 명확히 표기한다", "검사 당시 아동의 컨디션, 협조도, 감각 보조기(보청기·안경) 착용 여부를 명시하여 타당도를 밝힌다", "권고사항(Recommendations)에는 치료 빈도, 우선 중재 목표, 가정 연계 전략 및 타 전문분야 의뢰 여부를 구체적으로 제시한다"], "answerText": "보호자의 주관적 추측이나 확인되지 않은 소문을 사실인 것처럼 단정하여 '어머니의 방임으로 인한 언어장애'라고 기재한다", "explanation": "임상 보고서는 관찰 가능한 객관적 사실과 표준화 데이터에 근거해야 하며, 검증되지 않은 인과적 비난이나 주관적 편견을 배제해야 합니다.", "terms": [{"term": "신뢰구간", "desc": "Confidence Interval. 측정 오차(SEM)를 고려하여 대상자의 진점수(true score)가 존재할 것으로 추정되는 점수 범위(예: 90% 또는 95% 신뢰구간)입니다."}]}, {"id": 134, "round": 2, "period": "2교시", "subject": "언어재활현장실무", "subjNum": 9, "question": "임상 슈퍼비전(Clinical Supervision)에서 Anderson의 연속체 모델(Continuum of Supervision)에 따른 슈퍼바이저와 슈퍼바이지(수련생)의 관계 변화로 옳은 것은?", "choices": ["수련생의 임상 경험과 역량이 성숙함에 따라 슈퍼바이저의 직접 지시·통제 단계에서 협력적 단계를 거쳐 자문적(Consultative) 단계로 점진적 자율성이 확대된다", "경력 10년 차 언어재활사에게도 매 회기마다 슈퍼바이저가 치료실에 동석해 모든 발화를 지시한다", "초보 실습생에게 첫날부터 아무런 지도나 피드백 없이 단독으로 중증 연하장애 진단을 맡긴다", "슈퍼비전은 수련생의 실수를 적발해 징계하는 행정 감사 기능만을 수행한다", "슈퍼바이지의 자기평가와 성찰은 슈퍼비전 과정에서 철저히 금지된다"], "answerText": "수련생의 임상 경험과 역량이 성숙함에 따라 슈퍼바이저의 직접 지시·통제 단계에서 협력적 단계를 거쳐 자문적(Consultative) 단계로 점진적 자율성이 확대된다", "explanation": "Anderson의 슈퍼비전 연속체는 평가-피드백 단계(직접 지도) → 과도기적 단계(협력적 문제해결) → 자기슈퍼비전 단계(자문)로 발전하며 수련생의 독립적 임상 추론 능력을 길러줍니다.", "terms": [{"term": "Continuum of Supervision", "desc": "슈퍼비전 연속체 모델. 수련생의 전문성 발달 수준에 맞춰 슈퍼바이저의 지시적 개입을 줄이고 협력과 자율적 성찰을 확대하는 임상 교육 모델입니다."}]}, {"id": 135, "round": 2, "period": "2교시", "subject": "언어재활현장실무", "subjNum": 10, "question": "장기 치료 목표(Long-Term Goal, LTG)와 단기 치료 목표(Short-Term Objective, STO)를 SMART 원칙에 따라 진술할 때 가장 모범적인 단기 목표 예시는?", "choices": ["구조화된 그림책 읽기 활동에서 치료사의 모델링 없이도 아동이 3어절 이상의 주격·목적격 조사 포함 문장을 10회기 중 8회 이상 80% 정확도로 산출한다", "아동이 앞으로 말을 더 잘하고 엄마와 즐겁게 대화할 수 있도록 언어 능력을 향상시킨다", "치료사가 도와주거나 말거나 상관없이 아동의 문법 감각을 100% 완성한다", "다음 주까지 아동의 전반적 지능과 성격이 원만해지도록 노력한다", "그림 카드를 보면서 대충 문장을 만들어 말하는 습관을 기른다"], "answerText": "구조화된 그림책 읽기 활동에서 치료사의 모델링 없이도 아동이 3어절 이상의 주격·목적격 조사 포함 문장을 10회기 중 8회 이상 80% 정확도로 산출한다", "explanation": "단기 목표(STO)는 구체적(Specific), 측정 가능(Measurable), 달성 가능(Achievable), 관련성 있는(Relevant), 기한이 명시된(Time-bound) 조건·행동·준거(정확도·빈도)를 포함해야 합니다.", "terms": [{"term": "STO", "desc": "Short-Term Objective(단기 치료 목표). 장기 목표 달성을 위해 구체적인 자극 조건, 관찰 가능한 목표 행동, 정량적 준거(정확도 %)를 명시한 하위 목표입니다."}]}, {"id": 136, "round": 3, "period": "2교시", "subject": "언어재활현장실무", "subjNum": 11, "question": "단일대상연구 설계 중 '중다기초선 설계(Multiple Baseline Design)'가 반전설계(ABAB 설계)에 비해 언어재활 현장에서 선호되는 주된 이유는?", "choices": ["이미 학습된 언어·조음 기술을 기초선 수준으로 되돌리는 것이 불가능하거나 비윤리적인 경우에 실험적 통제를 입증할 수 있어서", "기초선 측정을 전혀 하지 않고 곧바로 중재를 시작할 수 있어서", "한 명의 대상자에게 단 하나의 목표 행동만 설정하여 일반화를 배제할 수 있어서", "관찰자 간 신뢰도(IOA)를 산출하지 않고도 통계적 유의성을 자동 검증할 수 있어서", "중재 단계에서 수행력이 악화될 때만 인과관계를 증명할 수 있어서"], "answerText": "이미 학습된 언어·조음 기술을 기초선 수준으로 되돌리는 것이 불가능하거나 비윤리적인 경우에 실험적 통제를 입증할 수 있어서", "explanation": "언어·조음 학습은 중재를 철회해도 원래의 모르는 상태로 되돌아가지 않는 비가역성(irreversibility)을 가지며, 습득된 치료 효과를 악화시키는 것은 비윤리적이므로 중다기초선 설계가 선호됩니다.", "terms": [{"term": "Multiple Baseline Design", "desc": "중다기초선 설계. 둘 이상의 행동·대상자·상황에 기초선 길이를 달리하여 순차적으로 중재를 투입해 인과관계를 입증하는 연구 설계입니다."}, {"term": "IOA", "desc": "Inter-Observer Agreement(관찰자 간 일치도). 두 평가자 간 채점 일치 비율(%)입니다."}]}, {"id": 137, "round": 3, "period": "2교시", "subject": "언어재활현장실무", "subjNum": 12, "question": "언어재활 기관 내 감염 관리 및 위생 지침에 따라 구강 기전 검사(Oral Mechanism Examination) 및 조음 치료 도구를 관리할 때 준수해야 할 표준 주의(Standard Precautions)로 옳은 것은?", "choices": ["일회용 설압자와 장갑은 대상자 1인당 1회 사용 후 즉시 의료폐기물/지정 용기에 폐기하며, 재사용 도구는 사용 직후 세척 및 고수준 소독·멸균 처리한다", "일회용 설압자는 알코올 솜으로 한 번 닦아 하루 동안 여러 아동에게 재사용한다", "장갑을 착용한 경우에는 검사 전후 손 위생(손 씻기/손 소독)을 생략해도 된다", "타액이 묻은 장난감은 마른 수건으로만 닦아 다음 내담자에게 즉시 제공한다", "혈액이나 타액에 노출되어도 별도의 노출 후 보고 절차 없이 근무를 계속한다"], "answerText": "일회용 설압자와 장갑은 대상자 1인당 1회 사용 후 즉시 의료폐기물/지정 용기에 폐기하며, 재사용 도구는 사용 직후 세척 및 고수준 소독·멸균 처리한다", "explanation": "구강 검사 및 조음·연하 치료는 타액 및 점막 접촉이 빈번하므로 매 대상자 전후 손 위생, 일회용품 단회 사용, 재사용 기구의 철저한 멸균·소독 등 표준 주의를 엄격히 준수해야 합니다.", "terms": [{"term": "Standard Precautions", "desc": "표준 주의 지침. 모든 내담자의 혈액, 체액, 타액, 점막이 감염원을 포함할 수 있다고 가정하고 손 위생, 개인보호구 착용, 기구 소독을 준수하는 감염 관리 원칙입니다."}]}, {"id": 138, "round": 3, "period": "2교시", "subject": "언어재활현장실무", "subjNum": 13, "question": "원격 언어재활(Telepractice)을 실시할 때 대면 치료와 동등한 임상적 질과 윤리성을 확보하기 위해 언어재활사가 사전에 점검해야 할 사항으로 옳지 않은 것은?", "choices": ["보안이 취약한 공개 채팅방에 내담자의 실명, 주민등록번호, 진단명과 영상 녹화본을 전체 공개로 업로드한다", "원격 중재에 적합한 대상자 선정 기준(주의력, 감각 기능, 보호자/조력자 지원 가능 여부)을 평가한다", "화상 플랫폼의 암호화 보안 수준을 확인하고 원격 치료의 이점과 한계에 대한 사전 동의를 받는다", "오디오 및 비디오 지연(latency)이 조음·유창성 평가에 미치는 영향을 점검하고 필요시 녹음 파일을 보완 활용한다", "원격 세팅 중 응급 상황 발생 시 연락 가능한 보호자 비상 연락망과 지역 의료기관 정보를 확보한다"], "answerText": "보안이 취약한 공개 채팅방에 내담자의 실명, 주민등록번호, 진단명과 영상 녹화본을 전체 공개로 업로드한다", "explanation": "원격 언어재활에서도 개인정보보호법과 비밀유지 의무가 동일하게 적용되므로 암호화된 보안 플랫폼을 사용하고 녹화본의 무단 공개나 공유를 엄격히 금지해야 합니다.", "terms": [{"term": "Telepractice", "desc": "원격 언어재활. 정보통신기술(화상회의, 디지털 자극 등)을 활용하여 원거리에 있는 대상자에게 평가, 중재, 자문 서비스를 제공하는 임상 방식입니다."}]}, {"id": 139, "round": 3, "period": "2교시", "subject": "언어재활현장실무", "subjNum": 14, "question": "임상 현장에서 치료의 내적 타당도(Internal validity)를 위협하는 요인 중, 중재 효과 때문이 아니라 대상자의 자연적인 시간 경과와 신체·인지적 성장으로 인해 수행력이 향상되는 현상은?", "choices": ["성숙(Maturation)", "도구화(Instrumentation)", "실험적 탈락(Attrition / Mortality)", "검사 효과(Testing effect)", "표집 편향(Selection bias)"], "answerText": "성숙(Maturation)", "explanation": "성숙(Maturation)은 실험이나 치료 개입과 무관하게 대상자가 나이를 먹으면서 자연적으로 발달하거나 회복(예: 뇌졸중 초기 자연 회복, 영유아의 자연 발달)하여 결과가 변하는 내적 타당도 위협 요인입니다.", "terms": [{"term": "Internal validity", "desc": "내적 타당도. 종속변수의 변화가 다른 외생변수가 아닌 독립변수(언어재활 중재) 때문에 발생했다고 확신할 수 있는 정도입니다."}]}, {"id": 140, "round": 3, "period": "2교시", "subject": "언어재활현장실무", "subjNum": 15, "question": "보호자가 과학적 근거가 검증되지 않은 민간요법이나 비전문적 치료법(예: 단순 비구어적 구강 마사지만으로 무발화 자폐 아동이 말을 하게 된다는 주장)을 강하게 요구할 때, 언어재활사의 가장 전문적인 대처는?", "choices": ["보호자의 간절한 마음에 공감하되, 현재까지 축적된 과학적 연구 근거와 한계를 객관적으로 설명하고 근거기반 중재(EBP) 대안을 함께 논의한다", "보호자와의 마찰을 피하기 위해 근거 없는 민간요법을 언어재활 회기 전체에 그대로 도입한다", "보호자의 무지를 공개적으로 비난하며 즉시 치료 종결을 일방 통보한다", "해당 민간요법이 100% 완치를 보장한다고 허위 확언해 준다", "아무런 설명 없이 보호자의 질문을 무시하고 기존 과제만 계속한다"], "answerText": "보호자의 간절한 마음에 공감하되, 현재까지 축적된 과학적 연구 근거와 한계를 객관적으로 설명하고 근거기반 중재(EBP) 대안을 함께 논의한다", "explanation": "EBP 원칙에 따라 언어재활사는 보호자의 가치관과 정서를 존중하면서도 전문가로서 과학적 근거 수준을 투명하게 안내하여 내담자에게 해가 되지 않는 최선의 결정을 내리도록 도와야 합니다.", "terms": [{"term": "EBP", "desc": "Evidence-Based Practice(근거기반실무). 최선의 연구 근거, 임상 전문성, 내담자 가치관을 통합하는 임상 의사결정 원칙입니다."}]}, {"id": 141, "round": 4, "period": "2교시", "subject": "언어재활현장실무", "subjNum": 16, "question": "근거기반실무(EBP)에 입각하여 새로운 중재 기법을 임상에 적용하려 할 때 EBP를 구성하는 세 가지 핵심 축으로 옳게 짝지어진 것은?", "choices": ["최선의 과학적 연구 근거 + 임상가의 전문적 경험·판단 + 내담자(보호자)의 가치관 및 선호도", "기관의 수익성 극대화 + 건강보험 수가 기준 + 표준화 검사 도구의 가격", "학부 전공 교과서 이론 + 치료사의 직관적 선호 + 동료 치료사의 구두 조언", "질적 사례 보고 1편 + 제약회사의 홍보 자료 + 보호자의 일방적 요구", "무작위 대조군 연구 결과만을 기계적으로 적용하고 내담자 배경은 배제함"], "answerText": "최선의 과학적 연구 근거 + 임상가의 전문적 경험·판단 + 내담자(보호자)의 가치관 및 선호도", "explanation": "EBP는 외부의 과학적 연구 근거, 임상가의 전문성, 내담자·가족의 가치관이라는 세 축을 균형 있게 통합하는 과정입니다.", "terms": [{"term": "RCT", "desc": "Randomized Controlled Trial(무작위 대조군 연구). 무작위 배정을 통해 중재의 인과적 효과를 검증하는 최고 수준의 실험 설계입니다."}]}, {"id": 142, "round": 4, "period": "2교시", "subject": "언어재활현장실무", "subjNum": 17, "question": "중재 연구의 과학적 근거 수준(Levels of Evidence)을 위계화할 때, 일반적으로 가장 높은 수준의 근거로 인정받는 연구 유형은?", "choices": ["다수의 무작위 대조군 연구(RCT)를 종합한 체계적 문헌고찰(Systematic Review) 및 메타분석(Meta-analysis)", "전문가 위원회의 개인적 의견 및 임상 일화 보고", "통제 집단이 없는 단일 사례 기술 연구(Case report)", "학회 발표 초록 및 미출판 설문조사", "제조사의 제품 홍보 브로슈어"], "answerText": "다수의 무작위 대조군 연구(RCT)를 종합한 체계적 문헌고찰(Systematic Review) 및 메타분석(Meta-analysis)", "explanation": "근거의 위계(Hierarchy of Evidence)에서 최상위는 여러 RCT 연구 결과를 엄격한 기준으로 통합·통계 분석한 체계적 문헌고찰과 메타분석입니다.", "terms": [{"term": "Meta-analysis", "desc": "메타분석. 동일한 주제를 다룬 여러 독립적 연구들의 정량적 결과를 통계적으로 통합하여 전체 효과크기(effect size)를 산출하는 연구 방법입니다."}]}, {"id": 143, "round": 4, "period": "2교시", "subject": "언어재활현장실무", "subjNum": 18, "question": "언어재활 중재 효과를 정량적으로 비교하기 위해 단일대상연구에서 기초선(A)과 중재 단계(B)의 데이터 중복률을 계산하는 비모수적 지표인 'PND(Percentage of Non-overlapping Data)'의 산출 방법은?", "choices": ["중재 단계(B)의 측정치 중 기초선(A)의 최고점(증가 목표 행동 기준)을 초과하는 데이터 점수의 백분율(%)", "기초선 단계의 평균 점수에서 중재 단계의 최저 점수를 뺀 원점수 차이", "전체 회기 수 중 대상자가 지각하거나 결석한 회기의 비율", "두 명의 관찰자가 동일한 점수를 부여한 문항의 상관계수", "표준화 검사의 원점수를 연령별 평균으로 나눈 발달지수"], "answerText": "중재 단계(B)의 측정치 중 기초선(A)의 최고점(증가 목표 행동 기준)을 초과하는 데이터 점수의 백분율(%)", "explanation": "PND는 기초선(A)의 가장 높은 수치보다 높게 나타난 중재 단계(B) 세션의 비율(%)을 계산하여 중재 효과 크기를 직관적으로 평가하는 지표입니다(90% 이상 매우 효과적, 70~89% 효과적).", "terms": [{"term": "PND", "desc": "Percentage of Non-overlapping Data(비중복 데이터 백분율). 기초선 최고점과 겹치지 않는 중재 단계 데이터의 비율(%)로 단일대상연구 효과크기를 산출합니다."}]}, {"id": 144, "round": 4, "period": "2교시", "subject": "언어재활현장실무", "subjNum": 19, "question": "다문화 가정 아동 및 보호자와 상담·평가할 때 언어재활사가 갖추어야 할 '문화적 겸손(Cultural Humility)'과 '문화적 반응성(Cultural Responsiveness)'의 실천 태도는?", "choices": ["치료사 자신의 문화적 편견을 성찰하고, 가족의 양육 신념·상호작용 방식·언어 환경을 존중하며 그 맥락에 적합한 목표와 자료를 공동 구성한다", "모든 다문화 가정은 주류 문화의 양육 방식을 무조건 따라야 한다고 강요한다", "문화적 차이는 언어 발달과 무관하므로 통역사 없이 한국어 검사만 강행한다", "보호자의 모국어 억양을 조음장애로 진단하여 발음 교정 치료를 시작한다", "가족의 종교적·문화적 금기 사항을 무시하고 일률적인 그림 카드를 사용한다"], "answerText": "치료사 자신의 문화적 편견을 성찰하고, 가족의 양육 신념·상호작용 방식·언어 환경을 존중하며 그 맥락에 적합한 목표와 자료를 공동 구성한다", "explanation": "문화적 반응성 실천은 내담자 가족의 문화적·언어적 정체성을 강점으로 인정하고, 편견 없는 평가 도구를 선택하며 가족과 협력하여 목표를 조정하는 태도입니다.", "terms": [{"term": "Cultural Responsiveness", "desc": "문화적 반응성. 내담자와 가족의 문화적·언어적 배경과 가치관을 존중하고 이를 평가 및 중재 과정에 민감하게 반영하는 임상 역량입니다."}]}, {"id": 145, "round": 4, "period": "2교시", "subject": "언어재활현장실무", "subjNum": 20, "question": "언어재활사의 소진(Burnout) 예방과 지속 가능한 전문성 유지를 위한 조직적·개인적 관리 전략으로 가장 적절한 것은?", "choices": ["적정한 사례 배정(caseload management), 동료 슈퍼비전 및 사례 집담회 참여, 명확한 업무 경계 설정과 지속적인 학술 연수", "휴식 시간 없이 하루 15회기 이상의 연속 치료를 매일 강행한다", "임상적 어려움이 생겨도 동료나 슈퍼바이저에게 절대 공유하지 않고 혼자 감당한다", "치료 기록 작성을 포기하여 행정 업무 시간을 완전히 없앤다", "모든 내담자의 가정 문제까지 치료사가 개인적으로 24시간 해결해 준다"], "answerText": "적정한 사례 배정(caseload management), 동료 슈퍼비전 및 사례 집담회 참여, 명확한 업무 경계 설정과 지속적인 학술 연수", "explanation": "과도한 사례 수(caseload)와 정서적 고립은 임상 판단력 저하와 소진을 유발하므로, 적절한 일정 관리, 동료 자문, 전문성 개발을 통해 건강한 임상 환경을 유지해야 합니다.", "terms": [{"term": "Caseload", "desc": "사례 수(담당 대상자 수). 언어재활사가 일정 기간 동안 평가·중재·자문을 책임지고 관리하는 총 대상자 규모를 의미합니다."}]}, {"id": 146, "round": 5, "period": "2교시", "subject": "언어재활현장실무", "subjNum": 21, "question": "중환자실(ICU)에서 기관절개관(tracheostomy tube)을 삽관하고 커프(cuff)가 팽창된 상태의 환자에게 발성 및 의사소통 중재를 계획할 때 가장 먼저 확인해야 할 안전 조치는?", "choices": ["일방향 발성밸브(Passy-Muir Valve)를 착용하기 전 반드시 커프를 완전히 수축(deflation)시키고 상기도 개방성을 확인한다", "커프를 최대로 팽창시킨 상태에서 발성밸브를 연결하여 폐로 들어가는 공기압을 높인다", "기관절개관 개구부를 손가락으로 막고 커프를 팽창시킨 채 강제 기침을 유도한다", "커프가 팽창된 상태에서도 호기 기류가 성대를 통과하므로 즉시 정상 발성 훈련을 시작한다", "발성밸브 착용 시 흡기와 호기 모두 기관절개관을 통해서만 이루어지도록 밸브를 역방향 고정한다"], "answerText": "일방향 발성밸브(Passy-Muir Valve)를 착용하기 전 반드시 커프를 완전히 수축(deflation)시키고 상기도 개방성을 확인한다", "explanation": "커프가 팽창된 상태에서 일방향 발성밸브를 끼우면 호기 공기가 빠져나갈 경로가 차단되어 질식을 초래하므로, 반드시 커프 완전 수축과 상기도 개통 확인이 선행되어야 합니다.", "terms": [{"term": "Passy-Muir Valve", "desc": "패시-뮤어 일방향 발성밸브(PMV). 기관절개관 환자의 발성과 연하를 돕는 밸브로, 장착 전 커프의 완전한 수축이 필수 안전 수칙입니다."}]}, {"id": 147, "round": 5, "period": "2교시", "subject": "언어재활현장실무", "subjNum": 22, "question": "장애인 등에 대한 특수교육법상 특수교육대상자 선정 및 개별화교육계획(IEP) 수립 과정에서 언어재활사(치료지원 인력)의 역할로 가장 적절한 것은?", "choices": ["학생의 의사소통 및 언어 수행 수준을 평가하여 학업 및 학교생활 참여를 지원하는 기능적 언어치료 목표를 제시하고 교사·학부모와 협력한다", "학업 교과 성적만을 기준으로 특수교육대상자 자격을 단독으로 박탈한다", "교실 수업과 완전히 단절된 무의미 음절 연습만 고집하며 담임교사와의 협의를 거부한다", "학부모의 동의 없이 학생의 IEP 목표를 임의로 삭제한다", "의학적 진단명을 임의로 변경하여 학교 생활기록부에 기재한다"], "answerText": "학생의 의사소통 및 언어 수행 수준을 평가하여 학업 및 학교생활 참여를 지원하는 기능적 언어치료 목표를 제시하고 교사·학부모와 협력한다", "explanation": "학교 현장의 언어재활사는 교육과정 접근성과 또래 상호작용을 촉진하기 위해 IEP 팀의 일원으로 참여하여 교육적 관련성이 높은 의사소통 목표를 수립·지원합니다.", "terms": [{"term": "IEP", "desc": "Individualized Education Program(개별화교육계획). 특수교육대상자 개인의 능력과 요구에 적합한 교육 및 관련 서비스(언어치료 등) 계획을 수립한 법정 문서입니다."}]}, {"id": 148, "round": 5, "period": "2교시", "subject": "언어재활현장실무", "subjNum": 23, "question": "세계보건기구(WHO)의 국제기능장애건강분류(ICF) 프레임워크에 근거하여 언어재활 중재 목표를 설정할 때 '활동 및 참여(Activities & Participation)' 수준에 해당하는 목표는?", "choices": ["실어증 환자가 동네 카페에서 의사소통 보드를 활용하여 원하는 음료를 스스로 주문하고 결제한다", "성대 내전 근력을 높이기 위해 /o/ 모음 최대발성시간을 15초까지 연장한다", "혀끝 거상 가동범위를 넓히기 위해 혀 스트레칭을 하루 20회 반복한다", "좌측 하전두회의 손상된 뉴런 재생을 촉진하는 약물을 투여한다", "청력 역치를 20dB 낮추기 위해 인공와우 매핑 주파수를 조정한다"], "answerText": "실어증 환자가 동네 카페에서 의사소통 보드를 활용하여 원하는 음료를 스스로 주문하고 결제한다", "explanation": "ICF 모델에서 '신체 기능 및 구조'는 성대 진동·근력·청력 등을 의미하며, '활동 및 참여'는 실제 일상생활 맥락에서의 과제 수행(주문하기, 대화 참여, 수업 발표 등)을 뜻합니다.", "terms": [{"term": "ICF", "desc": "International Classification of Functioning, Disability and Health. 건강 상태를 신체 기능·구조, 활동, 참여, 환경·개인 요인의 상호작용으로 통합 이해하는 WHO 분류 체계입니다."}]}, {"id": 149, "round": 5, "period": "2교시", "subject": "언어재활현장실무", "subjNum": 24, "question": "치료 종결(Discharge / Termination)을 결정하기 위한 타당한 임상적 준거에 해당하지 않는 것은?", "choices": ["대상자의 언어장애가 여전히 심각하고 치료 진전이 필요한 상태임에도 치료사가 개인적으로 지루하다는 이유로 일방 중단한다", "수립된 장기 및 단기 치료 목표를 달성하였고 다양한 일상 환경으로 일반화가 확인되었다", "최대한의 집중 중재와 접근법 수정에도 불구하고 더 이상의 유의미한 기능 향상이 정체(plateau)되었다", "대상자 또는 법정대리인이 충분한 설명을 들은 후 자발적으로 치료 중단을 요청하였다", "타 지역 이주나 의학적 상태 변화로 인해 더 적합한 전문 기관으로 의뢰(referral)가 완료되었다"], "answerText": "대상자의 언어장애가 여전히 심각하고 치료 진전이 필요한 상태임에도 치료사가 개인적으로 지루하다는 이유로 일방 중단한다", "explanation": "치료 종결은 목표 달성, 치료 정체기 도달 및 대안 안내, 내담자의 자발적 철회, 타 기관 의뢰 등 윤리적이고 객관적인 임상 근거에 따라 사전에 보호자와 충분히 협의하여 이루어져야 합니다.", "terms": [{"term": "Termination", "desc": "치료 종결. 목표 달성이나 합리적 임상 사유에 따라 치료 과정을 체계적으로 마무리하고 사후 관리(추수 지도) 계획을 안내하는 단계입니다."}]}, {"id": 150, "round": 5, "period": "2교시", "subject": "언어재활현장실무", "subjNum": 25, "question": "언어재활 연구 및 평가에서 '내용 타당도(Content validity)'와 '공인 타당도(Concurrent validity)'를 검증하는 방법으로 옳은 것은?", "choices": ["내용 타당도는 해당 분야 전문가 패널이 검사 문항이 측정하고자 하는 영역을 대표하는지 검토하여 검증하고, 공인 타당도는 이미 타당성이 입증된 기존 표준화 검사 점수와의 상관을 분석하여 검증한다", "내용 타당도는 검사 점수와 10년 후 대학 입학 성적 간의 상관계수로만 검증한다", "공인 타당도는 동일한 검사를 2주 간격으로 두 번 실시한 점수 일치도로만 정의된다", "내용 타당도는 검사지의 종이 재질과 인쇄 색상의 화려함을 평가하는 지표이다", "공인 타당도는 문항 내 홀수 문항과 짝수 문항 간의 반분 신뢰도와 동일한 개념이다"], "answerText": "내용 타당도는 해당 분야 전문가 패널이 검사 문항이 측정하고자 하는 영역을 대표하는지 검토하여 검증하고, 공인 타당도는 이미 타당성이 입증된 기존 표준화 검사 점수와의 상관을 분석하여 검증한다", "explanation": "내용 타당도는 문항의 대표성과 적절성에 대한 전문가 검토로, 공인 타당도는 동시기에 실시한 기존 준거 검사(gold standard)와의 상관분석으로 검증합니다.", "terms": [{"term": "Concurrent validity", "desc": "공인 타당도(동시 타당도). 새로 개발한 검사의 점수가 이미 타당도를 인정받은 기존 표준화 검사의 점수와 얼마나 높은 상관을 보이는지 검증하는 준거 관련 타당도입니다."}]}];
+
+        /**
+         * ============================================================================
+         * 3. DECK SELECTION & STATE MANAGEMENT
+         *    - ROUND mode: 5개년 회기별 20문항 (6과목 균형 배분 + 랜덤 셔플)
+         *    - SUBJECT mode: 과목별 25문항 (1~5회기 전 문항 집중 학습)
+         * ============================================================================
+         */
+        let studyMode = "ROUND"; // "ROUND" | "SUBJECT"
+        let selectedValue = "1"; // "1".."5" or "ALL_ROUND" | subject name
+        let activeQuestions = [];
+        let currentIndex = 0;
+        let filterUnmasteredOnly = false;
+
+        let userAnswers = {};
+        let masteredSet = new Set();
+        let revealedExplanations = {};
+        let isAnimating = false;
+
+        const SUBJECTS = [
+            "신경언어장애",
+            "언어발달장애",
+            "유창성장애",
+            "음성장애",
+            "조음음운장애",
+            "언어재활현장실무"
+        ];
+
+        function loadStorage() {
+            try {
+                const savedMastered = localStorage.getItem('slp1_v2_mastered_ids');
+                if (savedMastered) masteredSet = new Set(JSON.parse(savedMastered));
+            } catch (e) {}
+        }
+
+        function saveStorage() {
+            try {
+                localStorage.setItem('slp1_v2_mastered_ids', JSON.stringify([...masteredSet]));
+            } catch (e) {}
+        }
+
+        function shuffleArray(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function populateDeckDropdown() {
+            const selectEl = document.getElementById('deck-select');
+            if (studyMode === "ROUND") {
+                selectEl.innerHTML = `
+                    <option value="1">1회기 · 2022 기출동향 (20문항)</option>
+                    <option value="2">2회기 · 2023 기출동향 (20문항)</option>
+                    <option value="3">3회기 · 2024 기출동향 (20문항)</option>
+                    <option value="4">4회기 · 2025 기출동향 (20문항)</option>
+                    <option value="5">5회기 · 2026 기출동향 (20문항)</option>
+                    <option value="ALL_ROUND">5개년 전체 랜덤 모의 (150문항)</option>
+                `;
+                selectedValue = "1";
+            } else {
+                selectEl.innerHTML = `
+                    <option value="신경언어장애">[1교시] 1. 신경언어장애 (25문항)</option>
+                    <option value="언어발달장애">[1교시] 2. 언어발달장애 (25문항)</option>
+                    <option value="유창성장애">[1교시] 3. 유창성장애 (25문항)</option>
+                    <option value="음성장애">[2교시] 1. 음성장애 (25문항)</option>
+                    <option value="조음음운장애">[2교시] 2. 조음음운장애 (25문항)</option>
+                    <option value="언어재활현장실무">[2교시] 3. 언어재활현장실무 (25문항)</option>
+                `;
+                selectedValue = "신경언어장애";
+            }
+            selectEl.value = selectedValue;
+        }
+
+        function switchStudyMode(newMode) {
+            if (studyMode === newMode) return;
+            studyMode = newMode;
+
+            const roundBtn = document.getElementById('mode-round-btn');
+            const subjBtn = document.getElementById('mode-subject-btn');
+            if (studyMode === "ROUND") {
+                roundBtn.className = "px-2.5 py-1 rounded-md bg-white text-indigo-900 shadow-2xs transition cursor-pointer";
+                subjBtn.className = "px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900 transition cursor-pointer";
+            } else {
+                subjBtn.className = "px-2.5 py-1 rounded-md bg-white text-indigo-900 shadow-2xs transition cursor-pointer";
+                roundBtn.className = "px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900 transition cursor-pointer";
+            }
+
+            populateDeckDropdown();
+            sound.playPageFlip();
+            buildDeck(true);
+            renderSpread();
+            showToast(studyMode === "ROUND" ? "회기별 실전 모드 (회기당 20문항)" : "과목별 집중 모드 (과목당 25문항)");
+        }
+
+        function changeDeck(val) {
+            selectedValue = val;
+            sound.playPageFlip();
+            buildDeck(true);
+            renderSpread();
+        }
+
+        function buildDeck(doShuffle = true) {
+            let pool = [];
+
+            if (studyMode === "ROUND") {
+                if (selectedValue === "ALL_ROUND") {
+                    pool = [...QUESTION_BANK];
+                } else {
+                    const rndNum = parseInt(selectedValue, 10);
+                    // Select 20 balanced questions across the 6 subjects for this round (4,4,3,3,3,3 = 20)
+                    // Rotate which subjects get 4 questions based on round number so every question gets sampled evenly
+                    const roundPool = QUESTION_BANK.filter(q => q.round === rndNum);
+                    const quotas = [4, 4, 3, 3, 3, 3];
+                    SUBJECTS.forEach((subj, idx) => {
+                        const qCount = quotas[(idx + rndNum - 1) % 6];
+                        const subjItems = shuffleArray(roundPool.filter(q => q.subject === subj));
+                        pool.push(...subjItems.slice(0, qCount));
+                    });
+                }
+            } else {
+                // Subject mode: all 25 questions for the selected subject across 5 rounds
+                pool = QUESTION_BANK.filter(q => q.subject === selectedValue);
+            }
+
+            if (filterUnmasteredOnly) {
+                pool = pool.filter(q => !masteredSet.has(q.id));
+            }
+
+            if (doShuffle) {
+                pool = shuffleArray(pool);
+            }
+
+            activeQuestions = pool.map(q => {
+                const shuffledChoices = shuffleArray(q.choices);
+                const correctIndex = shuffledChoices.indexOf(q.answerText);
+                return {
+                    ...q,
+                    shuffledChoices,
+                    correctIndex
+                };
+            });
+
+            userAnswers = {};
+            revealedExplanations = {};
+            currentIndex = 0;
+        }
+
+        function reshuffleCurrentDeck() {
+            sound.playPageFlip();
+            buildDeck(true);
+            renderSpread();
+            showToast("문제 출제 순서와 5지선다 보기를 무작위로 섞었습니다.");
+        }
+
+        function toggleUnmasteredFilter() {
+            filterUnmasteredOnly = !filterUnmasteredOnly;
+            const btn = document.getElementById('filter-btn');
+            const label = document.getElementById('filter-label');
+            if (filterUnmasteredOnly) {
+                btn.classList.add('border-emerald-400', 'bg-emerald-50', 'text-emerald-800');
+                label.textContent = '미완료만';
+            } else {
+                btn.classList.remove('border-emerald-400', 'bg-emerald-50', 'text-emerald-800');
+                label.textContent = '전체';
+            }
+            buildDeck(false);
+            renderSpread();
+        }
+
+        /**
+         * ============================================================================
+         * 4. CLICKABLE MEDICAL / CLINICAL TERM HIGHLIGHTER
+         * ============================================================================
+         */
+        function injectClickableTerms(text, qObj, isClone = false) {
+            if (!qObj.terms || qObj.terms.length === 0) return text;
+            let result = text;
+            const sortedTerms = [...qObj.terms].sort((a, b) => b.term.length - a.term.length);
+            sortedTerms.forEach(tObj => {
+                const escaped = tObj.term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                const regex = new RegExp(`(${escaped})`, 'g');
+                const clickAttr = isClone ? '' : `onclick="event.stopPropagation(); openTermPopup(${qObj.id}, '${tObj.term.replace(/'/g, "\\'")}')"`;
+                result = result.replace(regex, `<span class="med-term" ${clickAttr} title="터치하여 용어 설명 보기">$1</span>`);
+            });
+            return result;
+        }
+
+        function openTermPopup(qId, termName) {
+            const qObj = QUESTION_BANK.find(q => q.id === qId);
+            if (!qObj) return;
+            const found = qObj.terms.find(t => t.term === termName);
+            if (!found) return;
+
+            sound.playRevealSound();
+            document.getElementById('modal-term-title').textContent = found.term;
+            document.getElementById('modal-term-desc').textContent = found.desc;
+            const modal = document.getElementById('term-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeTermModal(e) {
+            if (e && e.target !== e.currentTarget) return;
+            const modal = document.getElementById('term-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        /**
+         * ============================================================================
+         * 5. LEFT & RIGHT PAGE HTML BUILDERS
+         * ============================================================================
+         */
+        const CIRCLED_NUMS = ["①", "②", "③", "④", "⑤"];
+
+        function buildLeftPageHTML(qObj, qIdx, isClone = false) {
+            const isMastered = masteredSet.has(qObj.id);
+            const selectedChoice = userAnswers[qObj.id];
+            const hasAnswered = selectedChoice !== undefined;
+            const chkId = isClone ? `clone-chk-${qObj.id}` : `chk-${qObj.id}`;
+
+            const choicesHTML = qObj.shuffledChoices.map((choiceText, cIdx) => {
+                let rowStyle = "border-slate-200 bg-white hover:bg-slate-50 text-slate-800";
+                let badgeStyle = "bg-slate-100 text-slate-600";
+                let statusIcon = "";
+
+                if (hasAnswered) {
+                    if (cIdx === qObj.correctIndex) {
+                        rowStyle = "border-emerald-500 bg-emerald-50/90 text-emerald-950 font-semibold ring-1 ring-emerald-500";
+                        badgeStyle = "bg-emerald-600 text-white";
+                        statusIcon = '<i class="fa-solid fa-circle-check text-emerald-600 ml-auto shrink-0"></i>';
+                    } else if (cIdx === selectedChoice) {
+                        rowStyle = "border-rose-400 bg-rose-50/90 text-rose-950 ring-1 ring-rose-400";
+                        badgeStyle = "bg-rose-500 text-white";
+                        statusIcon = '<i class="fa-solid fa-circle-xmark text-rose-500 ml-auto shrink-0"></i>';
+                    } else {
+                        rowStyle = "border-slate-100 bg-slate-50/50 text-slate-400";
+                    }
+                }
+
+                const clickHandler = isClone ? '' : `onclick="selectAnswer(${qObj.id}, ${cIdx})"`;
+                return `
+                    <button ${clickHandler} class="w-full text-left p-2.5 sm:p-3 rounded-xl border transition flex items-start gap-2.5 cursor-pointer ${rowStyle}">
+                        <span class="w-5 h-5 rounded-full text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5 ${badgeStyle}">
+                            ${cIdx + 1}
+                        </span>
+                        <span class="text-xs sm:text-[13.5px] leading-snug">
+                            ${injectClickableTerms(choiceText, qObj, isClone)}
+                        </span>
+                        ${statusIcon}
+                    </button>
+                `;
+            }).join('');
+
+            return `
+                <div class="flex flex-col h-full justify-between">
+                    <div>
+                        <!-- Top Meta Header & Understood Checkbox -->
+                        <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span class="text-[11px] font-extrabold px-2 py-0.5 rounded bg-indigo-50 text-indigo-700">
+                                    ${qObj.round}회기 · ${qObj.period}
+                                </span>
+                                <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700">
+                                    ${qObj.subject} #${qObj.subjNum}
+                                </span>
+                            </div>
+
+                            <!-- Understood / Memorized Checkbox beside question -->
+                            <label for="${chkId}" class="flex items-center gap-1.5 cursor-pointer select-none shrink-0" ${isClone ? '' : `onclick="event.stopPropagation()"`}>
+                                <span class="text-[11px] font-bold ${isMastered ? 'text-emerald-600' : 'text-slate-400'}">
+                                    ${isMastered ? '이해·암기완료' : '이해체크'}
+                                </span>
+                                <input
+                                    type="checkbox"
+                                    id="${chkId}"
+                                    class="understood-checkbox"
+                                    ${isMastered ? 'checked' : ''}
+                                    ${isClone ? 'disabled' : `onchange="toggleMastered(${qObj.id}, this.checked)"`}
+                                >
+                            </label>
+                        </div>
+
+                        <!-- Question Stem -->
+                        <div class="mt-3 sm:mt-4">
+                            <p class="text-xs sm:text-sm md:text-[15px] font-bold text-slate-900 leading-relaxed">
+                                <span class="text-indigo-600 font-extrabold mr-1">Q${qIdx + 1}.</span>
+                                ${injectClickableTerms(qObj.question, qObj, isClone)}
+                            </p>
+                        </div>
+
+                        <!-- 5 Randomized Choices -->
+                        <div class="mt-3 sm:mt-4 space-y-2">
+                            ${choicesHTML}
+                        </div>
+                    </div>
+
+                    <!-- Footer -->
+                    <div class="pt-2.5 mt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
+                        <span>보기를 터치하면 즉시 정답 확인</span>
+                        <span>${qIdx + 1} / ${activeQuestions.length}</span>
+                    </div>
+                </div>
+            `;
+        }
+
+        function buildRightPageHTML(qObj, isClone = false) {
+            const isRevealed = !!revealedExplanations[qObj.id];
+            const selectedChoice = userAnswers[qObj.id];
+            const hasAnswered = selectedChoice !== undefined;
+            const isCorrect = hasAnswered && selectedChoice === qObj.correctIndex;
+
+            let resultBadge = '';
+            if (hasAnswered) {
+                resultBadge = isCorrect
+                    ? '<span class="text-[11px] font-extrabold text-emerald-700 bg-emerald-100 px-2.5 py-0.5 rounded-full">정답입니다!</span>'
+                    : '<span class="text-[11px] font-extrabold text-rose-700 bg-rose-100 px-2.5 py-0.5 rounded-full">오답 · 해설 확인</span>';
+            }
+
+            const termsListHTML = (qObj.terms || []).map(t => `
+                <div class="bg-sky-50/70 border border-sky-100 rounded-xl p-2.5 sm:p-3">
+                    <div class="text-xs font-extrabold text-sky-900 flex items-center gap-1.5">
+                        <i class="fa-solid fa-book-medical text-sky-600 text-[11px]"></i>
+                        <span>${t.term}</span>
+                    </div>
+                    <p class="text-[11.5px] sm:text-xs text-slate-700 leading-relaxed mt-1">
+                        ${t.desc}
+                    </p>
+                </div>
+            `).join('');
+
+            return `
+                <div class="flex flex-col h-full justify-between">
+                    <div>
+                        <!-- Right Header -->
+                        <div class="pb-2.5 border-b border-slate-100 flex items-center justify-between">
+                            <span class="text-xs font-extrabold text-indigo-700 flex items-center gap-1.5">
+                                <i class="fa-solid fa-file-medical"></i>
+                                <span>정답 해설 & 핵심 의학·임상 용어</span>
+                            </span>
+                            ${resultBadge}
+                        </div>
+
+                        <!-- Touch-to-Reveal Blind Explanation Box -->
+                        <div
+                            ${isClone ? '' : `onclick="toggleExplanationBlind(${qObj.id})"`}
+                            class="mt-3 relative rounded-2xl p-3.5 sm:p-4 border cursor-pointer transition-all ${
+                                isRevealed
+                                    ? 'blind-revealed bg-amber-50/50 border-amber-200'
+                                    : 'blind-hidden bg-slate-100/90 border-dashed border-slate-300 hover:border-indigo-400'
+                            }"
+                        >
+                            <div class="blind-content">
+                                <div class="flex items-center justify-between mb-1.5">
+                                    <span class="text-xs font-extrabold text-emerald-700">
+                                        정답: ${CIRCLED_NUMS[qObj.correctIndex]} ${qObj.answerText}
+                                    </span>
+                                </div>
+                                <p class="text-xs sm:text-[13px] text-slate-700 leading-relaxed">
+                                    ${qObj.explanation}
+                                </p>
+                            </div>
+
+                            ${!isRevealed ? `
+                                <div class="absolute inset-0 flex flex-col items-center justify-center gap-1 text-slate-600">
+                                    <div class="w-8 h-8 rounded-full bg-white shadow-xs flex items-center justify-center text-indigo-600">
+                                        <i class="fa-solid fa-eye"></i>
+                                    </div>
+                                    <span class="text-xs font-bold">터치하여 정답 및 상세 해설 보기</span>
+                                    <span class="text-[10px] text-slate-400">(문제를 먼저 푼 뒤 열어보세요)</span>
+                                </div>
+                            ` : ''}
+                        </div>
+
+                        <!-- Medical / Clinical Terms & Abbreviations Card List -->
+                        <div class="mt-3.5">
+                            <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2 flex items-center justify-between">
+                                <span>본문 의학용어 · 약어 풀이</span>
+                                <span class="text-[10px] font-normal text-sky-600">문제 속 파란 단어도 직접 클릭 가능</span>
+                            </div>
+                            <div class="space-y-2">
+                                ${termsListHTML}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Footer -->
+                    <div class="pt-2.5 mt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
+                        <span>해설 박스를 다시 터치하면 가릴 수 있습니다</span>
+                        <span>1급 언어재활사</span>
+                    </div>
+                </div>
+            `;
+        }
+
+        /**
+         * ============================================================================
+         * 6. RENDERING & USER INTERACTIONS
+         * ============================================================================
+         */
+        function renderSpread() {
+            const leftEl = document.getElementById('left-page');
+            const rightEl = document.getElementById('right-page');
+
+            if (activeQuestions.length === 0) {
+                leftEl.innerHTML = `
+                    <div class="h-full flex flex-col items-center justify-center text-center p-4">
+                        <i class="fa-solid fa-circle-check text-4xl text-emerald-500 mb-3"></i>
+                        <h3 class="font-bold text-base text-slate-800">선택한 범위의 모든 문항을 이해·암기 완료했습니다!</h3>
+                        <p class="text-xs text-slate-500 mt-1">상단의 '미완료만' 필터를 해제하면 전체 문제를 다시 볼 수 있습니다.</p>
+                    </div>
+                `;
+                rightEl.innerHTML = `
+                    <div class="h-full flex flex-col items-center justify-center text-center p-4">
+                        <button onclick="toggleUnmasteredFilter()" class="bg-slate-900 text-white px-4 py-2 rounded-xl text-xs font-bold cursor-pointer">
+                            전체 문항 다시 보기
+                        </button>
+                    </div>
+                `;
+                updateTopStats();
+                return;
+            }
+
+            if (currentIndex >= activeQuestions.length) currentIndex = activeQuestions.length - 1;
+            if (currentIndex < 0) currentIndex = 0;
+
+            const qObj = activeQuestions[currentIndex];
+            leftEl.innerHTML = buildLeftPageHTML(qObj, currentIndex, false);
+            rightEl.innerHTML = buildRightPageHTML(qObj, false);
+            updateTopStats();
+        }
+
+        function updateTopStats() {
+            document.getElementById('mastered-count').textContent = masteredSet.size;
+            const total = activeQuestions.length;
+            document.getElementById('page-indicator').textContent = total === 0 ? '0 / 0' : `${currentIndex + 1} / ${total}`;
+            document.getElementById('prev-btn').disabled = currentIndex <= 0 || total === 0;
+            document.getElementById('next-btn').disabled = currentIndex >= total - 1 || total === 0;
+        }
+
+        function selectAnswer(qId, choiceIdx) {
+            const qObj = activeQuestions.find(q => q.id === qId);
+            if (!qObj) return;
+
+            userAnswers[qId] = choiceIdx;
+            const isCorrect = choiceIdx === qObj.correctIndex;
+            sound.playAnswerResult(isCorrect);
+
+            revealedExplanations[qId] = true;
+            renderSpread();
+        }
+
+        function toggleExplanationBlind(qId) {
+            const nextState = !revealedExplanations[qId];
+            revealedExplanations[qId] = nextState;
+            if (nextState) sound.playRevealSound();
+            renderSpread();
+        }
+
+        function toggleMastered(qId, isChecked) {
+            sound.playCheckSound(isChecked);
+            if (isChecked) {
+                masteredSet.add(qId);
+                showToast("이해·암기 완료 목록에 체크되었습니다!");
+            } else {
+                masteredSet.delete(qId);
+            }
+            saveStorage();
+            if (filterUnmasteredOnly && isChecked) {
+                setTimeout(() => {
+                    buildDeck(false);
+                    renderSpread();
+                }, 280);
+            } else {
+                renderSpread();
+            }
+        }
+
+        function toggleMute() {
+            sound.muted = !sound.muted;
+            const icon = document.getElementById('sound-icon');
+            if (sound.muted) {
+                icon.className = 'fa-solid fa-volume-xmark text-slate-400';
+                showToast('효과음이 음소거되었습니다.');
+            } else {
+                icon.className = 'fa-solid fa-volume-high text-slate-700';
+                sound.playRevealSound();
+                showToast('효과음이 켜졌습니다.');
+            }
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast-msg');
+            toast.textContent = msg;
+            toast.style.opacity = '1';
+            toast.style.transform = 'translate(-50%, 0)';
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translate(-50%, 8px)';
+            }, 1800);
+        }
+
+        /**
+         * ============================================================================
+         * 7. REALISTIC 3D PAGE FLIP & SWIPE GESTURE ENGINE
+         * ============================================================================
+         */
+        function triggerFlip(direction) {
+            if (isAnimating || activeQuestions.length === 0) return;
+            const targetIdx = direction === 'next' ? currentIndex + 1 : currentIndex - 1;
+            if (targetIdx < 0 || targetIdx >= activeQuestions.length) {
+                showToast(direction === 'next' ? '마지막 문제입니다.' : '첫 번째 문제입니다.');
+                return;
+            }
+
+            isAnimating = true;
+            sound.playPageFlip();
+
+            const currQ = activeQuestions[currentIndex];
+            const nextQ = activeQuestions[targetIdx];
+
+            const leftEl = document.getElementById('left-page');
+            const rightEl = document.getElementById('right-page');
+            const flipLayer = document.getElementById('flip-layer');
+
+            const leaf = document.createElement('div');
+            leaf.className = `flip-leaf ${direction === 'next' ? 'flip-next' : 'flip-prev'}`;
+
+            const frontFace = document.createElement('div');
+            frontFace.className = 'leaf-face leaf-front p-4 sm:p-6 md:p-8';
+
+            const backFace = document.createElement('div');
+            backFace.className = 'leaf-face leaf-back p-4 sm:p-6 md:p-8';
+
+            if (direction === 'next') {
+                frontFace.innerHTML = buildRightPageHTML(currQ, true);
+                backFace.innerHTML = buildLeftPageHTML(nextQ, targetIdx, true);
+                rightEl.innerHTML = buildRightPageHTML(nextQ, false);
+            } else {
+                frontFace.innerHTML = buildLeftPageHTML(currQ, currentIndex, true);
+                backFace.innerHTML = buildRightPageHTML(nextQ, true);
+                leftEl.innerHTML = buildLeftPageHTML(nextQ, targetIdx, false);
+            }
+
+            leaf.appendChild(frontFace);
+            leaf.appendChild(backFace);
+            flipLayer.innerHTML = '';
+            flipLayer.appendChild(leaf);
+
+            const startAngle = 0;
+            const endAngle = direction === 'next' ? -180 : 180;
+            const duration = 500;
+            const startTime = performance.now();
+
+            function step(now) {
+                const progress = Math.min((now - startTime) / duration, 1);
+                const ease = progress < 0.5
+                    ? 4 * progress * progress * progress
+                    : 1 - Math.pow(-2 * progress + 2, 3) / 2;
+
+                const angle = startAngle + (endAngle - startAngle) * ease;
+                const bend = Math.sin(progress * Math.PI);
+                const alpha = (0.22 * bend).toFixed(3);
+
+                leaf.style.transform = `rotateY(${angle}deg)`;
+                leaf.style.boxShadow = direction === 'next'
+                    ? `${-18 * bend}px 0 30px rgba(15, 23, 42, ${alpha})`
+                    : `${18 * bend}px 0 30px rgba(15, 23, 42, ${alpha})`;
+
+                if (progress < 1) {
+                    requestAnimationFrame(step);
+                } else {
+                    currentIndex = targetIdx;
+                    flipLayer.innerHTML = '';
+                    renderSpread();
+                    isAnimating = false;
+                }
+            }
+            requestAnimationFrame(step);
+        }
+
+        function setupSwipeGestures() {
+            const viewport = document.getElementById('book-viewport');
+            let startX = 0, startY = 0;
+            let isDragging = false, dragLeaf = null, dragDirection = null;
+            let snapLeft = '', snapRight = '';
+
+            const getX = (e) => e.touches ? e.touches[0].clientX : e.clientX;
+            const getY = (e) => e.touches ? e.touches[0].clientY : e.clientY;
+
+            function onStart(e) {
+                if (isAnimating || activeQuestions.length === 0) return;
+                if (e.target.closest('button, input, label, .med-term, .blind-hidden, .blind-revealed')) return;
+                startX = getX(e);
+                startY = getY(e);
+                isDragging = true;
+                dragDirection = null;
+            }
+
+            function onMove(e) {
+                if (!isDragging || isAnimating) return;
+                const dx = getX(e) - startX;
+                const dy = getY(e) - startY;
+
+                if (!dragDirection) {
+                    if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 10) {
+                        isDragging = false;
+                        return;
+                    }
+                    if (Math.abs(dx) > 14) {
+                        const wanted = dx < 0 ? 'next' : 'prev';
+                        const targetIdx = wanted === 'next' ? currentIndex + 1 : currentIndex - 1;
+                        if (targetIdx < 0 || targetIdx >= activeQuestions.length) {
+                            isDragging = false;
+                            return;
+                        }
+                        dragDirection = wanted;
+                        initDragLeaf(dragDirection, targetIdx);
+                    }
+                }
+
+                if (dragDirection && dragLeaf) {
+                    if (e.cancelable) e.preventDefault();
+                    const halfW = viewport.offsetWidth / 2;
+                    const ratio = Math.min(Math.max(Math.abs(dx) / (halfW * 1.15), 0), 1);
+                    const angle = dragDirection === 'next' ? -180 * ratio : 180 * ratio;
+                    const bend = Math.sin(ratio * Math.PI);
+
+                    dragLeaf.style.transform = `rotateY(${angle}deg)`;
+                    dragLeaf.style.boxShadow = dragDirection === 'next'
+                        ? `${-18 * bend}px 0 30px rgba(15, 23, 42, ${(0.22 * bend).toFixed(3)})`
+                        : `${18 * bend}px 0 30px rgba(15, 23, 42, ${(0.22 * bend).toFixed(3)})`;
+                }
+            }
+
+            function onEnd(e) {
+                if (!isDragging) return;
+                isDragging = false;
+                if (!dragDirection || !dragLeaf) return;
+
+                const endX = e.changedTouches ? e.changedTouches[0].clientX : e.clientX;
+                const dx = endX - startX;
+                const commit = (dragDirection === 'next' && dx < -55) || (dragDirection === 'prev' && dx > 55);
+                const targetIdx = dragDirection === 'next' ? currentIndex + 1 : currentIndex - 1;
+                finishDragLeaf(commit, targetIdx);
+            }
+
+            function initDragLeaf(dir, targetIdx) {
+                const currQ = activeQuestions[currentIndex];
+                const nextQ = activeQuestions[targetIdx];
+                const leftEl = document.getElementById('left-page');
+                const rightEl = document.getElementById('right-page');
+                const flipLayer = document.getElementById('flip-layer');
+
+                snapLeft = leftEl.innerHTML;
+                snapRight = rightEl.innerHTML;
+
+                dragLeaf = document.createElement('div');
+                dragLeaf.className = `flip-leaf ${dir === 'next' ? 'flip-next' : 'flip-prev'}`;
+
+                const frontFace = document.createElement('div');
+                frontFace.className = 'leaf-face leaf-front p-4 sm:p-6 md:p-8';
+                const backFace = document.createElement('div');
+                backFace.className = 'leaf-face leaf-back p-4 sm:p-6 md:p-8';
+
+                if (dir === 'next') {
+                    frontFace.innerHTML = buildRightPageHTML(currQ, true);
+                    backFace.innerHTML = buildLeftPageHTML(nextQ, targetIdx, true);
+                    rightEl.innerHTML = buildRightPageHTML(nextQ, false);
+                } else {
+                    frontFace.innerHTML = buildLeftPageHTML(currQ, currentIndex, true);
+                    backFace.innerHTML = buildRightPageHTML(nextQ, true);
+                    leftEl.innerHTML = buildLeftPageHTML(nextQ, targetIdx, false);
+                }
+
+                dragLeaf.appendChild(frontFace);
+                dragLeaf.appendChild(backFace);
+                flipLayer.innerHTML = '';
+                flipLayer.appendChild(dragLeaf);
+            }
+
+            function finishDragLeaf(commit, targetIdx) {
+                isAnimating = true;
+                if (commit) sound.playPageFlip();
+
+                const match = dragLeaf.style.transform.match(/rotateY\(([-\d.]+)deg\)/);
+                const startAngle = match ? parseFloat(match[1]) : 0;
+                const endAngle = commit ? (dragDirection === 'next' ? -180 : 180) : 0;
+                const duration = 250;
+                const startTime = performance.now();
+
+                function step(now) {
+                    const progress = Math.min((now - startTime) / duration, 1);
+                    const ease = 1 - Math.pow(1 - progress, 3);
+                    const angle = startAngle + (endAngle - startAngle) * ease;
+                    const bend = Math.sin((Math.abs(angle) / 180) * Math.PI);
+
+                    dragLeaf.style.transform = `rotateY(${angle}deg)`;
+                    dragLeaf.style.boxShadow = dragDirection === 'next'
+                        ? `${-18 * bend}px 0 30px rgba(15, 23, 42, ${(0.22 * bend).toFixed(3)})`
+                        : `${18 * bend}px 0 30px rgba(15, 23, 42, ${(0.22 * bend).toFixed(3)})`;
+
+                    if (progress < 1) {
+                        requestAnimationFrame(step);
+                    } else {
+                        document.getElementById('flip-layer').innerHTML = '';
+                        if (commit) {
+                            currentIndex = targetIdx;
+                            renderSpread();
+                        } else {
+                            document.getElementById('left-page').innerHTML = snapLeft;
+                            document.getElementById('right-page').innerHTML = snapRight;
+                        }
+                        dragLeaf = null;
+                        dragDirection = null;
+                        isAnimating = false;
+                    }
+                }
+                requestAnimationFrame(step);
+            }
+
+            viewport.addEventListener('touchstart', onStart, { passive: true });
+            viewport.addEventListener('touchmove', onMove, { passive: false });
+            viewport.addEventListener('touchend', onEnd);
+            viewport.addEventListener('mousedown', onStart);
+            window.addEventListener('mousemove', onMove);
+            window.addEventListener('mouseup', onEnd);
+
+            window.addEventListener('keydown', (e) => {
+                if (e.key === 'ArrowRight') triggerFlip('next');
+                if (e.key === 'ArrowLeft') triggerFlip('prev');
+            });
+        }
+
+        /**
+         * ============================================================================
+         * 8. INDEX MODAL & FINAL SCORE REPORT MODAL
+         * ============================================================================
+         */
+        function openIndexModal() {
+            const grid = document.getElementById('index-grid');
+            grid.innerHTML = activeQuestions.map((q, idx) => {
+                const ans = userAnswers[q.id];
+                const isCorrect = ans !== undefined && ans === q.correctIndex;
+                const isWrong = ans !== undefined && ans !== q.correctIndex;
+                const isMastered = masteredSet.has(q.id);
+
+                let cardStyle = "border-slate-200 bg-white hover:bg-slate-50";
+                if (isCorrect) cardStyle = "border-emerald-300 bg-emerald-50/70";
+                else if (isWrong) cardStyle = "border-rose-300 bg-rose-50/70";
+                if (idx === currentIndex) cardStyle += " ring-2 ring-indigo-500";
+
+                return `
+                    <button onclick="jumpToQuestion(${idx})" class="text-left p-2.5 rounded-xl border transition flex items-center justify-between gap-2 cursor-pointer ${cardStyle}">
+                        <div class="truncate">
+                            <span class="text-[10px] font-bold text-slate-400 block">Q${idx + 1} · ${q.round}회기</span>
+                            <span class="text-xs font-bold text-slate-800 truncate block">${q.subject}</span>
+                        </div>
+                        <div class="flex items-center gap-1 shrink-0">
+                            ${isMastered ? '<i class="fa-solid fa-check-double text-emerald-600 text-xs" title="이해완료"></i>' : ''}
+                            ${isCorrect ? '<span class="text-[10px] font-extrabold text-emerald-700">O</span>' : isWrong ? '<span class="text-[10px] font-extrabold text-rose-600">X</span>' : ''}
+                        </div>
+                    </button>
+                `;
+            }).join('');
+
+            const modal = document.getElementById('index-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeIndexModal(e) {
+            if (e && e.target !== e.currentTarget) return;
+            const modal = document.getElementById('index-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function jumpToQuestion(idx) {
+            closeIndexModal();
+            sound.playPageFlip();
+            currentIndex = idx;
+            renderSpread();
+        }
+
+        function openScoreModal() {
+            const total = activeQuestions.length;
+            let answeredCount = 0;
+            let correctCount = 0;
+
+            const subjectStats = {};
+            SUBJECTS.forEach(s => subjectStats[s] = { total: 0, correct: 0 });
+
+            activeQuestions.forEach(q => {
+                if (subjectStats[q.subject]) subjectStats[q.subject].total++;
+                if (userAnswers[q.id] !== undefined) {
+                    answeredCount++;
+                    if (userAnswers[q.id] === q.correctIndex) {
+                        correctCount++;
+                        if (subjectStats[q.subject]) subjectStats[q.subject].correct++;
+                    }
+                }
+            });
+
+            const score100 = total === 0 ? 0 : Math.round((correctCount / total) * 100);
+            const hasSubjectFail = SUBJECTS.some(s => subjectStats[s].total > 0 && (subjectStats[s].correct / subjectStats[s].total) < 0.4);
+            const isPass = score100 >= 60 && !hasSubjectFail && answeredCount === total;
+
+            const deckSelectEl = document.getElementById('deck-select');
+            const deckTitle = deckSelectEl.options[deckSelectEl.selectedIndex]?.text || "모의 채점 결과";
+            document.getElementById('score-modal-title').textContent = deckTitle;
+
+            const subjectRows = SUBJECTS.map(subj => {
+                const st = subjectStats[subj];
+                if (st.total === 0) return '';
+                const pct = Math.round((st.correct / st.total) * 100);
+                const failFlag = pct < 40;
+                return `
+                    <div class="flex items-center justify-between text-xs py-2 border-b border-slate-100 last:border-0">
+                        <span class="font-bold text-slate-700">${subj}</span>
+                        <div class="flex items-center gap-2">
+                            <span class="text-slate-500">${st.correct} / ${st.total}문항</span>
+                            <span class="font-extrabold px-2 py-0.5 rounded ${failFlag ? 'bg-rose-100 text-rose-700' : 'bg-emerald-50 text-emerald-700'}">
+                                ${pct}점 ${failFlag ? '(과락주의)' : ''}
+                            </span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            document.getElementById('score-modal-body').innerHTML = `
+                <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200 flex items-center justify-between">
+                    <div>
+                        <span class="text-xs font-semibold text-slate-500">환산 점수 (100점 만점)</span>
+                        <div class="text-3xl font-extrabold text-indigo-900 mt-0.5">${score100}<span class="text-base font-bold text-slate-500 ml-1">점</span></div>
+                        <p class="text-xs text-slate-500 mt-1">응시: ${answeredCount}/${total}문항 · 정답: ${correctCount}문항</p>
+                    </div>
+                    <div class="text-right">
+                        <span class="inline-block px-3 py-1 rounded-full text-xs font-extrabold ${
+                            answeredCount < total
+                                ? 'bg-amber-100 text-amber-800'
+                                : isPass
+                                    ? 'bg-emerald-100 text-emerald-800'
+                                    : 'bg-rose-100 text-rose-800'
+                        }">
+                            ${answeredCount < total ? '미응시 문항 있음' : isPass ? '합격 기준 충족 (60점 이상)' : '불합격 (평균 60점 미만 또는 과락)'}
+                        </span>
+                        <p class="text-[11px] text-slate-400 mt-1.5">국가시험 합격기준: 과목당 40%↑, 전과목 평균 60%↑</p>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl p-4 border border-slate-200">
+                    <h4 class="text-xs font-extrabold text-slate-400 uppercase tracking-wider mb-2">과목별 세부 성적</h4>
+                    ${subjectRows}
+                </div>
+            `;
+
+            const modal = document.getElementById('score-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeScoreModal(e) {
+            if (e && e.target !== e.currentTarget) return;
+            const modal = document.getElementById('score-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function resetCurrentAnswers() {
+            userAnswers = {};
+            revealedExplanations = {};
+            closeScoreModal();
+            sound.playPageFlip();
+            renderSpread();
+            showToast("현재 세트의 풀이 기록을 초기화했습니다.");
+        }
+
+        window.onload = function() {
+            loadStorage();
+            populateDeckDropdown();
+            buildDeck(true);
+            renderSpread();
+            setupSwipeGestures();
+        };
+    </script>
+</body>
+</html>
